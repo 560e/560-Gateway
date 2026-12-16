@@ -10,7 +10,7 @@
 sudo bash 560-install.run
 ~~~
 
-附加 --check 可仅检查架构、包和系统，附加 --with-mihomo 可下载并校验锁定版 Mihomo。需要 systemd 和至少 240 MiB 临时空间。不会自动接管网卡、切换 DNS、加入 Mesh 或启动透明代理。安装成功后按下文第 3 步连接。
+附加 --check 可仅检查架构、包和系统，默认从官方源下载并校验缺少的 Mihomo 和 Tailscale，同版本重跑可补装。可通过 --skip-components 跳过。离线时将 components.lock.json 对应架构的原始文件按原名放入 /var/cache/560-gateway/。需要 systemd 和至少 240 MiB 临时空间。不会自动接管网卡、切换 DNS、加入 Mesh 或启动透明代理。安装成功后按下文第 3 步连接。
 
 ## 分架构安装
 
@@ -19,7 +19,7 @@ sudo bash 560-install.run
 1. 在构建机核对 dist/releases/SHA256SUMS，从可信途径把对应架构的 tar.gz 和已核对摘要复制到测试机。在空目录解压。压缩包内含 deb、脚本及组件清单。离线需预装依赖并准备官方组件。SHA256SUMS 未签名，同目录文件不能证明来源。
 如有独立的发布签名密钥，可在构建环境通过 GW560_SIGNING_KEY 指定外部 RSA 私钥文件。安装机通过独立可信通道部署对应公钥到 /etc/560-gateway/release.pub。脚本发现公钥或 deb.sig 任意一个时要求两个都存在且 OpenSSL SHA256 验签通过。本次本地 Alpha 包没有发布签名。脚本本身和外部压缩包的可信来源需独立核对。
 
-2. 运行以下命令，检查已有服务、端口、接口与磁盘。已有 56080 监听需先分析归属。默认只启动恢复守护、Agent 和管理界面。
+2. 运行以下命令，检查已有服务、端口、接口与磁盘。已有 56080 监听需先分析归属。默认启动恢复守护、Agent、管理界面和新装的 Tailscale。
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -28,9 +28,9 @@ sudo bash install.sh
 sudo cat /var/lib/560-gateway/web/setup.token
 ```
 
-3. 管理电脑执行 ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP，访问 http://127.0.0.1:56080 。令牌 15 分钟内一次有效。未初始化且令牌过期时在本机 sudo systemctl restart 560-gateway 后重新读取。创建 2–32 位用户名和至少 12 字符的唯一密码。
-4. 代理按需另装，执行 sudo bash mihomo.sh 或 sudo bash mihomo.sh /绝对路径/已下载的.gz。脚本按 mihomo.lock 校验官方压缩包，安装到项目专属路径，不覆盖 PATH 里的旧内核。联网获取需要 curl。控制器 127.0.0.1:9090 和代理端口须空闲。
-5. 组网请通过 [Tailscale 官方签名源](https://pkgs.tailscale.com/stable/) 核对版本 1.106.5，安装 tailscale、tailscaled 并按本地运维要求启动官方服务。已有服务默认只读。专机同意接管时用 sudo touch /etc/560-gateway/manage-mesh。自建控制面还需把 HTTPS 根地址（无尾斜杠）单独写入 root 管理的 /etc/560-gateway/control-url。切换前需准备本地控制台并单独注销旧身份。
+3. 管理电脑执行 ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP，访问 http://127.0.0.1:56080 。令牌 15 分钟内一次有效。未初始化且令牌过期时在本机 sudo systemctl restart 560-gateway 后重新读取。创建 2–32 位用户名和至少 8 字符的唯一密码。
+4. 代理内核默认安装，手动补装可执行 sudo bash mihomo.sh 或 sudo bash mihomo.sh /绝对路径/已下载的.gz。脚本按 mihomo.lock 校验官方压缩包，安装到项目专属路径，不覆盖 PATH 里的旧内核。联网获取需要 curl。控制器 127.0.0.1:9090 和代理端口须空闲。
+5. 新装的 Tailscale 默认启动并允许平台管理，加入组网仍需授权。已有服务默认只读。专机同意接管时用 sudo touch /etc/560-gateway/manage-mesh。自建控制面还需把 HTTPS 根地址（无尾斜杠）单独写入 root 管理的 /etc/560-gateway/control-url。切换前需准备本地控制台并单独注销旧身份。
 
 初始化后，从回环管理页的系统设置中配置附加 HTTPS 入口。指定本机私网或组网 IP、1024 以上端口、可信来源 CIDR（最多 16 个，以英文逗号分隔）、含对应 IP SAN 的证书链及私钥。新入口独立运行，若地址或证书失效仍可从回环入口关闭并重新配置。请在主机防火墙限制可信来源，禁止公网映射。
 

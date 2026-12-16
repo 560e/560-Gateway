@@ -10,7 +10,7 @@
 sudo env GW560_MIRROR=https://downloads.example.org/gateway bash 560-install.sh
 ```
 
-镜像只提供安装包。仓库脚本仍需访问 GitHub API 获取 SHA-256 摘要。镜像不可用或摘要不符时，安装器尝试同版本 GitHub 附件，校验失败立即停止。无法访问 API 时可使用从可信渠道取得的发行版脚本。摘要校验依赖发布来源的可信性，当前无独立发布签名。系统依赖和可选组件仍由各自的软件源提供。
+镜像只提供安装包。仓库脚本仍需访问 GitHub API 获取 SHA-256 摘要。镜像不可用或摘要不符时，安装器尝试同版本 GitHub 附件，校验失败立即停止。无法访问 API 时可使用从可信渠道取得的发行版脚本。摘要校验依赖发布来源的可信性，当前无独立发布签名。系统依赖由 APT 提供。默认从官方源补装缺少的 Mihomo 和 Tailscale，可用 `--skip-components` 跳过。
 
 ## 升级与恢复
 

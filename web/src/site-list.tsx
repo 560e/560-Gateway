@@ -152,31 +152,13 @@ export function SiteList({
           </button>
         </div>
         {missing && <small role="status">未找到</small>}
-        <div className="actions">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!dirty}
-            onClick={reset}
-          >
-            <Undo2 size={14} />
-            还原
-          </Button>
-          <Button
-            type="button"
-            disabled={!allowed || !dirty || conflict || tooMany || total > 2048}
-            onClick={save}
-          >
-            {review ? "预览变更" : "保存"}
-          </Button>
-        </div>
       </div>
       {!allowed && (
         <p className="alert">请启用规则模式和支持 UDP 的 VLESS 节点</p>
       )}
       {conflict && (
         <p role="alert" className="alert">
-          此列表已在其他会话更新，请先复制草稿，再点「还原」载入最新列表。
+          此列表已在其他会话更新，请先复制草稿，再点「取消」载入最新列表。
         </p>
       )}
       <textarea
@@ -210,6 +192,24 @@ export function SiteList({
         <span className={tooMany || total > 2048 ? "error" : ""}>
           {tooMany ? "分类最多 128 个" : `两份列表合计 ${total} / 2048`}
         </span>
+      </div>
+      <div className="edit-actions">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!dirty}
+          onClick={reset}
+        >
+          <Undo2 size={14} />
+          取消
+        </Button>
+        <Button
+          type="button"
+          disabled={!allowed || !dirty || conflict || tooMany || total > 2048}
+          onClick={save}
+        >
+          {review ? "预览变更" : "保存"}
+        </Button>
       </div>
     </section>
   );

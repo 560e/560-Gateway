@@ -125,7 +125,7 @@ function ImportCommand({
         <>
           <p>以下选项由客户端管理，将跳过这些设置。</p>
           <div className="hint">{review.skipped.join("、")}</div>
-          <p>导入后需另行保存、连接和应用路由</p>
+          <p>导入后点击保存并连接，路由在「子网与出口」保存</p>
           <div className="dialog-actions">
             <B variant="outline" onClick={close}>
               取消

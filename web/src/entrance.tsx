@@ -157,7 +157,7 @@ export function Entrance({
           />
           <Credential
             name="Password"
-            placeholder={initialized ? "请输入密码" : "至少 12 个字符"}
+            placeholder={initialized ? "请输入密码" : "至少 8 个字符"}
             autoComplete={initialized ? "current-password" : "new-password"}
           />
           {error && (

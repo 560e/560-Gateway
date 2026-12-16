@@ -179,7 +179,7 @@ func (j *Journal) checkCandidate(confirm bool) error {
 	if l.Forward && readTrim(l.forwardPath()) != "1" {
 		return errors.New("LAN 转发不可用")
 	}
-	if n.requiresProxy() && !listenerHealthy(p.withIngress(n, j.Link)) {
+	if n.requiresProxy() && !listenerHealthy(p.withIngress(n, j.candidateLink())) {
 		return errors.New("透明入口不可用")
 	}
 	if n.Router != "" {

@@ -121,6 +121,8 @@ func (s *Server) allow(k string, max int) bool {
 	s.hits[k] = append(a, now)
 	return true
 }
+var accountName = regexp.MustCompile("^[a-zA-Z0-9_.-]{2,32}$")
+
 func key(p, s string) []byte { return argon2.IDKey([]byte(p), []byte(s), 3, 32*1024, 1, 32) }
 func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, op string, i Input) (any, int) {
 	select {
@@ -132,12 +134,12 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, op string,
 	if !s.allow("auth", 10) {
 		return nil, 429
 	}
-	if len(i.Password) > 256 || !regexp.MustCompile("^[a-zA-Z0-9_.-]{2,32}$").MatchString(i.Username) {
+	if len(i.Password) > 256 || !accountName.MatchString(i.Username) {
 		return nil, 400
 	}
 	role := "admin"
 	if op != "auth/login" {
-		if len([]rune(i.Password)) < 12 || strings.TrimSpace(i.Password) != i.Password || len(strings.Trim(i.Password, string([]rune(i.Password)[0]))) == 0 {
+		if !validAccountPassword(i.Password) {
 			return nil, 400
 		}
 		if op == "setup/initialize" {
@@ -205,7 +207,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				action = "setup"
 			} else if p, _, _ := strings.Cut(op, "/"); strings.Contains(" auth mesh proxy network changes subscriptions restore backups diagnostics users components system ", " "+p+" ") {
 				action = p
-				if !strings.Contains(strings.TrimPrefix(op, p+"/"), "/") && regexp.MustCompile("^[a-z]+/(login|logout|connect|disconnect|plan|settings|initialize|diagnostics|export|password|sessions|access|safe-mode|batch|site|profile)$").MatchString(op) {
+				if !strings.Contains(strings.TrimPrefix(op, p+"/"), "/") && regexp.MustCompile("^[a-z]+/(login|logout|connect|disconnect|plan|settings|initialize|diagnostics|export|password|rename|sessions|access|safe-mode|batch|site|profile)$").MatchString(op) {
 					action = op
 				}
 			}
@@ -310,7 +312,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i.Name = r.URL.Query().Get("action")
 	}
 	switch op {
-	case "auth/sessions", "auth/password", "users":
+	case "auth/sessions", "auth/password", "users", "users/rename":
 		data, e = s.accounts(r.Method, op, k, u, i)
 	case "mesh/profile":
 		data, e = s.meshProfile(r.Method, i)

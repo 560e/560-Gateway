@@ -1081,6 +1081,28 @@
     }
    }
   },
+  "/users/rename": {
+   "put": {
+    "summary": "管理员修改本人或只读账号的用户名，Username 为原名，Name 为新名",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
   "/auth/password": {
    "put": {
     "summary": "修改密码并撤销会话",

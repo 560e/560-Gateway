@@ -81,18 +81,6 @@ export function MeshExit({
         <h2>
           出口联动
           <EditToggle label="出口联动" open={editing} set={edit} />
-          {editing && (
-            <B
-              form="mesh-link"
-              disabled={
-                busy ||
-                !changed ||
-                (enabled ? !!warning || !valid : !cfg.Enabled)
-              }
-            >
-              预览策略
-            </B>
-          )}
         </h2>
         {!editing && (
           <ul className="service-facts">
@@ -227,6 +215,35 @@ export function MeshExit({
                   <p>代理故障时，新连接会使用网关公网 IP。</p>
                 )}
               </>
+            )}
+            {editing && (
+              <div className="edit-actions">
+                <B
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    toggle(!!cfg.Enabled);
+                    pick(cfg.Devices || []);
+                    choose(cfg.Mode || "smart");
+                    onFail(cfg.Failure || "direct");
+                    setDNS(cfg.DNS ?? true);
+                    setNode(cfg.ViaNode || "");
+                    edit(false);
+                  }}
+                >
+                  取消
+                </B>
+                <B
+                  form="mesh-link"
+                  disabled={
+                    busy ||
+                    !changed ||
+                    (enabled ? !!warning || !valid : !cfg.Enabled)
+                  }
+                >
+                  保存并生效
+                </B>
+              </div>
             )}
           </form>
         </div>

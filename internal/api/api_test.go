@@ -21,6 +21,9 @@ func TestAuth(t *testing.T) {
 	call := func(op, body string, expected int) []byte {
 		t.Helper()
 		method := "POST"
+		if op == "users/rename" {
+			method = "PUT"
+		}
 		if body == "" {
 			method = "GET"
 		}
@@ -45,7 +48,9 @@ func TestAuth(t *testing.T) {
 		return w.Body.Bytes()
 	}
 	call("system/status", "", 401)
-	i := Input{Username: "admin", Password: "test-only-generated-" + core.Token(), Token: read(dir + "/setup.token")}
+	i := Input{Username: "admin", Password: "abc1234", Token: read(dir + "/setup.token")}
+	call("setup/initialize", string(core.JSON(i)), 400)
+	i.Password += "5"
 	var out struct{ Data Session }
 	json.Unmarshal(call("setup/initialize", string(core.JSON(i)), 200), &out)
 	call("setup/initialize", string(core.JSON(i)), 403)
@@ -63,10 +68,23 @@ func TestAuth(t *testing.T) {
 	}
 	i.Username = "viewer"
 	call("users", string(core.JSON(i)), 200)
+	call("users/rename", `{"Username":"admin","Name":"viewer"}`, 422)
+	call("users/rename", `{"Username":"admin","Name":"bad name"}`, 422)
+	call("users/rename", `{"Username":"admin","Name":"operator"}`, 200)
+	if !strings.Contains(string(call("auth/me", "", 200)), "operator") {
+		t.Fatal("current session did not follow username")
+	}
+	call("auth/logout", "{}", 200)
+	call("auth/login", `{"Username":"admin","Password":"abc12345"}`, 401)
+	json.Unmarshal(call("auth/login", `{"Username":"operator","Password":"abc12345"}`, 200), &out)
+	csrf = out.Data.CSRF
+	call("users/rename", `{"Username":"viewer","Name":"reader"}`, 200)
+	i.Username = "reader"
 	call("auth/logout", "{}", 200)
 	call("auth/me", "", 401)
 	json.Unmarshal(call("auth/login", string(core.JSON(i)), 200), &out)
 	csrf = out.Data.CSRF
+	call("users/rename", `{"Username":"reader","Name":"other"}`, 403)
 	call("system/status", "", 200)
 	call("proxy/batch", "{}", 403)
 	call("changes/plan", "{}", 403)

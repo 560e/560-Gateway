@@ -62,7 +62,7 @@ func publicSettings(s Settings) Map {
 }
 func (j *Journal) view() Map {
 	c := j.Change
-	return Map{"light": Lightweight(), "performance": j.Performance, "switches": j.Switches, "meters": meterView(j.Network, j.Link), "link": j.linkView(), "reason": c.Reason, "timeout": c.Timeout, "requireSSH": c.RequireSSH, "revision": j.Revision, "id": c.ID, "digest": c.Digest, "status": c.Status, "deadline": c.Deadline, "before": publicSettings(c.Before), "after": publicSettings(c.After), "proxy": publicSettings(j.Proxy), "network": publicSettings(j.Network), "rules": c.Rules, "resources": c.R, "runtime": runtimeView()}
+	return Map{"disableLink": j.disablesMeshLink(), "light": Lightweight(), "performance": j.Performance, "switches": j.Switches, "meters": meterView(j.Network, j.Link), "link": j.linkView(), "reason": c.Reason, "timeout": c.Timeout, "requireSSH": c.RequireSSH, "revision": j.Revision, "id": c.ID, "digest": c.Digest, "status": c.Status, "deadline": c.Deadline, "before": publicSettings(c.Before), "after": publicSettings(c.After), "proxy": publicSettings(j.Proxy), "network": publicSettings(j.Network), "rules": c.Rules, "resources": c.R, "runtime": runtimeView()}
 }
 func active(s string) bool {
 	return s == "applying" || s == "awaiting_confirm" || s == "rolling_back" || s == "rollback_failed"
@@ -184,9 +184,6 @@ func (j *Journal) plan(q Request) (any, error) {
 			return nil, e
 		}
 	case "mesh":
-		if j.Link.Enabled && !s.Exit {
-			return nil, errors.New("请先关闭 Mesh 出口代理联动")
-		}
 		st, e := (Tailscale{}).Status()
 		if e != nil || !st.Managed || st.Settings == nil || st.BackendState != "Running" {
 			return nil, Offline
@@ -246,6 +243,9 @@ func (j *Journal) rollback() error {
 		if e == nil {
 			e = meshForward(j.Mesh, false, j.Network)
 		}
+		if e == nil && j.disablesMeshLink() {
+			e = j.switchLink(j.Link)
+		}
 	}
 	c.Status = "rolled_back"
 	if e != nil {
@@ -299,7 +299,7 @@ func (j *Journal) change(q Request) (any, error) {
 		case linkKind:
 			j.Link = c.After
 		case "mesh":
-			j.Mesh = c.After
+			j.commitMesh()
 		}
 		j.Revision++
 		c.Status = "committed"
@@ -350,6 +350,9 @@ func (j *Journal) change(q Request) (any, error) {
 	} else {
 		if e = meshForward(c.After, false, j.Network); e == nil {
 			e = (Tailscale{}).Set(c.After)
+		}
+		if e == nil && j.disablesMeshLink() {
+			e = j.switchLink(Settings{Kind: linkKind})
 		}
 	}
 	if e == nil {
@@ -468,7 +471,10 @@ func dispatch(q Request) (any, error) {
 			if active(j.Change.Status) {
 				return nil, Conflict
 			}
-			if needsMesh(j.Mesh) && q.Op != "mesh/diagnostics" {
+			if q.Op != "mesh/connect" {
+				return j.stopMesh(q, Tailscale{}, j.withdrawMesh, meshAction)
+			}
+			if needsMesh(j.Mesh) {
 				return nil, errors.New("请先撤回本机发布的子网和出口")
 			}
 			return meshAction(q)

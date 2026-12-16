@@ -92,7 +92,10 @@ func TestPasswordAndSessions(t *testing.T) {
 	if w.Code != 403 {
 		t.Fatal("origin")
 	}
-	if _, e = s.accounts("PUT", "auth/password", k, u, Input{Current: old, Password: core.Token()}); e != nil || len(s.sessions) != 0 {
+	if _, e = s.accounts("PUT", "auth/password", k, u, Input{Current: old, Password: "示例12345"}); e != core.Invalid {
+		t.Fatal("accepted seven characters", e)
+	}
+	if _, e = s.accounts("PUT", "auth/password", k, u, Input{Current: old, Password: "示例123456"}); e != nil || len(s.sessions) != 0 {
 		t.Fatal("credentials must revoke active sessions", e)
 	}
 	if _, e = s.access("PUT", Access{Address: "0.0.0.0:8443", CIDR: "0.0.0.0/0"}); e == nil {

@@ -5,13 +5,14 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 fail() { echo "安装停止：$*" >&2; exit 1; }
 upgrade=0
 check=0
-mihomo=0
+components=1
 for arg in "$@";do
   case "$arg" in
     --upgrade) upgrade=1 ;;
     --check) check=1 ;;
-    --with-mihomo) mihomo=1 ;;
-    --help|-h) echo 'sudo bash 560-install.run [--upgrade] [--check] [--with-mihomo]';exit 0 ;;
+    --with-mihomo) components=1 ;;
+    --skip-components) components=0 ;;
+    --help|-h) echo 'sudo bash 560-install.run [--upgrade] [--check] [--skip-components]';exit 0 ;;
     *) fail "未知选项 $arg" ;;
   esac
 done
@@ -65,7 +66,7 @@ if [[ "$state" == 'install ok installed' ]];then
         dpkg-repack 560-gateway
       fi
       test -s "$old" || fail "旧版本备份失败"
-      bash upgrade.sh "$old" "$(sha256sum "$old" | cut -d' ' -f1)"
+      GW560_DEFER_COMPONENTS=1 bash upgrade.sh "$old" "$(sha256sum "$old" | cut -d' ' -f1)"
     fi
   fi
 elif [[ -n "$state" && "$state" != 'deinstall ok config-files' ]];then
@@ -107,9 +108,8 @@ echo 'ssh -N -L 56080:127.0.0.1:56080 用户名@网关IP'
 if [[ -s /var/lib/560-gateway/web/setup.token ]];then
   echo '首次初始化令牌请在网关执行 sudo cat /var/lib/560-gateway/web/setup.token'
 fi
-if (( mihomo ));then
-  if [[ -e /usr/lib/560-gateway/mihomo ]];then echo '保留现有 Mihomo'
-  else bash mihomo.sh || fail "网关已安装，Mihomo 下载或验证失败，可稍后重试";fi
+if (( components ));then
+  bash components.sh || fail "网关已安装，组件安装未完成。解决下载或服务问题后重新执行即可补装"
 fi
 exit 0
 # __560_ARCHIVES__

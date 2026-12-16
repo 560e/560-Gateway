@@ -1695,7 +1695,7 @@ aside > small {
 .lan-tools,.lan-confirm,.lan-pending {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:500}
 .lan-tools {margin-left:auto}
 .lan-confirm,.lan-pending {grid-column:1/-1;justify-content:flex-end}
-.lan-confirm>:first-child {margin-right:auto;color:var(--secondary)}
+.lan-confirm>small:first-child, .lan-confirm>span:first-child {margin-right:auto;color:var(--secondary)}
 .lan-pending {color:var(--warning);margin-bottom:10px}
 .shell .workspace .lan-empty {text-align:center;padding:22px 0;color:var(--muted)}
 #network-plan .options {display:flex;gap:16px;flex-wrap:wrap}
@@ -2615,3 +2615,108 @@ body:has(.gw-dialog[open]) {
   }
 }
 #network-plan > .panel > h2 { min-height: 34px; }
+
+/* Keep editor actions in normal flow, including when the adjacent panel grows. */
+.edit-footer,
+.edit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.edit-footer > .edit-actions,
+.connection-tools > .edit-actions {
+  margin-inline-start: auto;
+}
+.shell .edit-actions > button.inline-flex {
+  min-width: 76px;
+  min-height: 34px;
+  padding: 6px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell .edit-actions > .outline-button:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--secondary);
+}
+.shell .edit-actions > .outline-button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.shell .edit-actions > .primary:disabled {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--muted);
+}
+.panel > .edit-actions {
+  margin-top: 14px;
+}
+.pair > .panel:not(.lan-confirm):has(.edit-actions) {
+  display: flex;
+  flex-direction: column;
+}
+.pair > .panel:not(.lan-confirm):has(.edit-actions) > .edit-actions,
+.pair > .panel:has(.edit-actions) > div:not([hidden]):has(> form .edit-actions) {
+  margin-top: auto;
+  padding-top: 10px;
+}
+.panel :is(#mesh-connection, #mesh-policy) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.panel #mesh-connection > .connection-tools,
+.panel #mesh-policy > .edit-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+@container (max-width: 460px) {
+  .connection-tools > .edit-actions, .edit-footer > .edit-actions {
+    width: 100%;
+  }
+  .shell .edit-actions > button.inline-flex {
+    padding-inline: 12px;
+    min-width: 68px;
+  }
+}
+
+/* Keep in-place tools distinct from submit and destructive actions. */
+.shell button[data-action="edit"] { --tool-ink: var(--accent); }
+.shell button[data-action="refresh"] { --tool-ink: #087963; }
+.shell button[data-action="check"] { --tool-ink: #6540bb; }
+[data-theme="dark"] .shell button[data-action="refresh"] { --tool-ink: #5ee6bf; }
+[data-theme="dark"] .shell button[data-action="check"] { --tool-ink: #c5acff; }
+.shell :is(.workspace, header) button:is(.inline-flex, .edit-toggle, [aria-label="刷新"])[data-action] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--tool-ink) 22%, var(--card));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--tool-ink) 8%, var(--card));
+  color: var(--tool-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.shell :is(.workspace, header) button[data-action]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tool-ink) 16%, var(--card));
+  border-color: color-mix(in srgb, var(--tool-ink) 46%, var(--card));
+}
+.shell .workspace button[data-action]:disabled {
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--muted);
+}
+.shell header button[data-action][aria-label="刷新"] {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+}

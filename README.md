@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/560e/560-Gateway/main/install.sh -o
 sudo bash 560-install.sh
 ```
 
-安装器从 GitHub Releases 选择最新正式版，暂无正式版时选最新 Alpha。安装包通过 SHA-256 校验后才会执行。**再次执行即可升级**，同版本跳过重装。升级会备份配置并短暂重启服务，健康检查失败时尝试回滚。
+安装器从 GitHub Releases 选择最新正式版，暂无正式版时选最新 Alpha。安装包通过 SHA-256 校验后才会执行。**再次执行即可升级**，同版本跳过主程序重装。默认按架构从官方源下载缺少的 Mihomo 和 Tailscale，校验 SHA-256 后安装。新装的 Tailscale 会启动并等待授权，Mihomo 需配置后启用。升级会备份配置并短暂重启服务，健康检查失败时尝试回滚。
 
 如需使用自建下载源，请参阅[可选镜像配置](docs/ONLINE.md#可选镜像)。
 

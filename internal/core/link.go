@@ -450,8 +450,8 @@ func (j *Journal) monitorLink() error {
 
 func (j *Journal) linkView() Map {
 	s := j.Link
-	if j.Change.Status == "awaiting_confirm" && j.Change.After.Kind == linkKind {
-		s = j.Change.After
+	if j.Change.Status == "awaiting_confirm" {
+		s = j.candidateLink()
 	}
 	out := Map{"settings": s, "classify": j.Proxy.inspectLink()}
 	if !s.Enabled {

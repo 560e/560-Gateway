@@ -723,20 +723,12 @@ async function main() {
           return plans.at(-1);
         };
         if (
-          (await button("预览变更").isEnabled()) ||
+          (await button("保存并生效").isEnabled()) ||
           !(await prop("Exit").isEnabled())
         )
           throw Error("Exit gating");
-        const onlySubnet = await preview("仅预览子网");
-        if (
-          onlySubnet.Exit ||
-          onlySubnet.AcceptRoutes ||
-          !onlySubnet.AcceptDNS ||
-          onlySubnet.Routes.join() !== "192.168.50.0/24"
-        )
-          throw Error("Subnet isolation");
         await prop("Exit").uncheck();
-        const all = await preview("预览变更");
+        const all = await preview("保存并生效");
         if (all.Exit || !all.AcceptRoutes || all.AcceptDNS)
           throw Error("Uncheck exit");
         fakeState.ExitChecks = [];
@@ -749,24 +741,22 @@ async function main() {
           .waitFor();
         await clickButton("编辑子网与出口");
         if (
-          (await button("预览变更").isEnabled()) ||
-          (await button("仅预览出口").isEnabled()) ||
-          (await button("仅预览子网").isEnabled())
+          await button("保存并生效").isEnabled()
         )
           throw Error("Unchanged mesh policy");
         await prop("Exit").check();
         await prop("Routes").fill("192.168.18.0/24");
-        const onlyExit = await preview("仅预览出口");
+        const onlyExit = await preview("保存并生效");
         if (
           !onlyExit.Exit ||
-          onlyExit.Routes.join() !== "10.0.0.0/8" ||
+          onlyExit.Routes.join() !== "192.168.18.0/24" ||
           !onlyExit.AcceptDNS
         )
-          throw Error("Exit isolation");
+          throw Error("Combined save");
         await p.unroute(statusURL);
         await p.unroute(planURL);
         console.log(
-          "Independent subnet and exit previews, blocked exit deselection passed",
+          "Combined subnet and exit save, blocked exit deselection passed",
         );
         console.log(
           "Mesh paste, simulated clipboard, masking, rejection, local-only import and subnet command passed",
@@ -839,7 +829,7 @@ async function main() {
         await clickButton("整段接管");
         const policy = p.getByLabel(samplePeer.dst + " 上网策略");
         await policy.selectOption("deny");
-        await clickButton("撤销");
+        await clickButton("取消");
         if ((await policy.inputValue()) !== "") throw Error("device reset");
         await clickButton("添加设备");
         await p.fill("[name=IP]", samplePeer.dst);
@@ -892,9 +882,10 @@ async function main() {
             if (route.request().postDataJSON().Digest !== "ui-digest")
               throw Error("Wrong preview digest");
             const op = route.request().url().split("/").pop();
-            if (op !== "apply" && op !== "rollback")
+            ops.push(op);
+            if (op !== "apply" && op !== "confirm")
               throw Error("Unexpected review action");
-            review.status = op === "apply" ? "awaiting_confirm" : "rolled_back";
+            review.status = op === "apply" ? "awaiting_confirm" : "committed";
             review.deadline = Math.floor(Date.now() / 1000) + 120;
             return route.fulfill({ json: { ok: true, data: review } });
           });
@@ -918,6 +909,7 @@ async function main() {
             };
           if (i === 6) {
             review = {
+              revision: route.request().postDataJSON().expected_revision,
               id: "ui-review",
               digest: "ui-digest",
               deadline: Math.floor(Date.now() / 1000) + 600,
@@ -1044,10 +1036,9 @@ async function main() {
             throw Error("LAN interface detection");
           await clickButton("整段接管");
           await p.getByLabel("启用网关").check();
-          await p.getByLabel("已确认范围和恢复方式").check();
           await shot("network");
           await p
-            .getByRole("button", { name: "预览变更", exact: true })
+            .getByRole("button", { name: "保存并生效", exact: true })
             .click();
         }
         for (let n = 0; n < 25 && !posted.length; n++)
@@ -1077,21 +1068,11 @@ async function main() {
             : "Gateway without registered clients passed",
         );
         if (i === 6) {
-          const dialog = p.locator("section.change-review");
-          await dialog.locator("summary").first().click();
-          const action = (name) => p.getByRole("button", { name, exact: true });
-          await dialog.getByText("整个 LAN 网段", { exact: true }).waitFor();
-          await shot("change-review");
-
-          await action("应用并进行健康检查").click();
-          await action("确认连接正常").waitFor();
-          if (!(await dialog.getByText(/等待确认 · \d+ 秒/).isVisible()))
-            throw Error("Missing confirmation countdown");
-          await action("撤销").click();
-          await dialog.waitFor({ state: "detached" });
-          await dismiss();
+          await p.locator(".toast").filter({hasText:"已保存"}).waitFor();
+          if (ops.join() !== "apply,confirm" || await p.locator(".change-review").count())
+            throw Error("Network save sequence");
           await p.unroute(reviewEndpoint);
-          console.log("Inline change diff, countdown and rollback passed");
+          console.log("One-click gateway save passed");
         }
         await p.unroute(currentURL);
         await p.unroute(endpoint);
@@ -1187,6 +1168,12 @@ async function main() {
     await button("禁用").waitFor({ state: "detached" });
     await visit(3);
     await clickButton("新增订阅");
+    const refreshURL = "**/api/v1/subscriptions/*/refresh";
+    let refreshed = 0;
+    await p.route(refreshURL, r => {
+      refreshed++;
+      return r.fulfill({json:{ok:true,data:true}});
+    });
     await p.fill("[name=Name]", "example");
     await p.fill("[name=URL]", "https://example.com/demo");
     await button("添加订阅").click();
@@ -1229,6 +1216,8 @@ async function main() {
     await button("清空粘贴内容").waitFor();
     await button("添加订阅").click();
     await dismiss();
+    if (refreshed !== 2) throw Error("Expected automatic refresh only for new sources");
+    await p.unroute(refreshURL);
     await button("测试订阅").click();
     await p.getByText(/测试通过 · 2 个节点 · 1 个分组/).waitFor();
     await dismiss();

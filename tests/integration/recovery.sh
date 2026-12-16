@@ -4,7 +4,7 @@ set -euo pipefail
 if [ "${1:-}" != namespace ]; then
  export LAB=$(mktemp -d)
  go build -trimpath -o "$LAB/console-test" ./tests/integration/console
- dpkg-deb -x dist/560-gateway_1.0.0~alpha19_amd64.deb "$LAB"
+ dpkg-deb -x dist/560-gateway_1.0.0~alpha20_amd64.deb "$LAB"
  exec unshare --mount --net --propagation private bash "$0" namespace
 fi
 for x in net mnt;do [ "$(readlink /proc/self/ns/$x)" != "$(readlink /proc/1/ns/$x)" ] || exit 1;done

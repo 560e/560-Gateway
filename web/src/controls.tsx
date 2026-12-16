@@ -148,6 +148,14 @@ const submit =
     f(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget);
   };
 const dates = (n: number) => (n ? new Date(n * 1000).toLocaleString() : "—");
+function CancelDetails() {
+  return (
+    <B type="button" variant="outline" onClick={e => {
+      e.currentTarget.form?.reset();
+      e.currentTarget.closest("details")?.removeAttribute("open");
+    }}>取消</B>
+  );
+}
 function Subs({ data, run, reviewing }: Props) {
   const [edit, set] = useState<D>({});
   const [editor, open] = useState(false);
@@ -218,20 +226,20 @@ function Subs({ data, run, reviewing }: Props) {
               </td>
               <td>
                 <div className="actions">
-                  <B
+                  <B data-action="check"
                     variant="outline"
                     disabled={s.disabled}
                     onClick={() => run(base + "/" + s.id + "/test")}
                   >
                     测试订阅
                   </B>
-                  <B
+                  <B data-action="refresh"
                     onClick={() => run(base + "/" + s.id + "/refresh")}
                     disabled={s.disabled}
                   >
-                    刷新并预览
+                    刷新并应用
                   </B>
-                  <B variant="outline" onClick={() => select(s)}>
+                  <B data-action="edit" variant="outline" onClick={() => select(s)}>
                     编辑
                   </B>
                   <B variant="outline" onClick={() => setSelected(s.id)}>
@@ -265,8 +273,7 @@ function Subs({ data, run, reviewing }: Props) {
                 )
               )
                 return;
-              if (
-                await run(
+              const id = await run(
                   edit.id ? base + "/" + edit.id : base,
                   {
                     Name: v.Name,
@@ -279,8 +286,10 @@ function Subs({ data, run, reviewing }: Props) {
                     Interval: Number(v.hours || 24),
                   },
                   edit.id ? "PUT" : "POST",
-                )
-              ) {
+                );
+              if (id) {
+                if (!v.disabled && typeof id === "string" && (!edit.id || source.trim()))
+                  await run(base + "/" + encodeURIComponent(id) + "/refresh");
                 f.reset();
                 close();
               }
@@ -352,14 +361,12 @@ function Subs({ data, run, reviewing }: Props) {
             <p>
               {links
                 ? "每行一条，默认选择首个节点。应用后替换节点、分组和规则。"
-                : "默认仅限公网 HTTPS 443。保存后需预览并确认。"}
+                : "默认仅限公网 HTTPS 443。保存新地址会替换节点、分组和规则。"}
             </p>
-            <div className="actions">
-              <B>{edit.id ? "保存修改" : "添加订阅"}</B>
-              <B type="button" variant="outline" onClick={close}>
-                取消
-              </B>
-            </div>
+            <div className="edit-actions">
+                <B type="button" variant="outline" onClick={close}>取消</B>
+                <B>{edit.id ? "保存修改" : "添加订阅"}</B>
+              </div>
           </form>
         </Editor>
       )}
@@ -391,7 +398,7 @@ function Subs({ data, run, reviewing }: Props) {
                 disabled={sub.disabled}
                 onClick={() => run(base + "/" + sub.id + "/cached")}
               >
-                当前缓存
+                应用当前缓存
               </B>
             )}
             {sub.previous && (
@@ -400,7 +407,7 @@ function Subs({ data, run, reviewing }: Props) {
                 disabled={sub.disabled}
                 onClick={() => run(base + "/" + sub.id + "/previous")}
               >
-                上一版本
+                应用上一版本
               </B>
             )}
           </div>
@@ -545,8 +552,9 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
               仅在 VLESS TCP 服务端支持时开启复用。
               {!pool && "自动选路需至少两个启用 UDP 的 VLESS 节点。"}
             </small>
-            <div className="actions">
-              <B>预览变更</B>
+            <div className="edit-actions">
+              <B type="button" variant="outline" onClick={() => openTune(false)}>取消</B>
+              <B>保存并生效</B>
             </div>
           </form>
         </Editor>
@@ -579,7 +587,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                 ? "全选"
                 : "选择前 20 个"}
           </B>
-          <B
+          <B data-action="check"
             disabled={!enabled || !chosen.length || testing.length > 0}
             onClick={() => measure(chosen, true)}
           >
@@ -607,7 +615,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
           >
             智能加速{(accel.Enabled ?? true) ? " · 已开启" : ""}
           </B>
-          <B
+          <B data-action="check"
             variant="outline"
             disabled={!enabled}
             onClick={download}
@@ -704,14 +712,14 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                 </td>
                 <td>
                   <div className="actions">
-                    <B
+                    <B data-action="check"
                       variant="outline"
                       disabled={!enabled || testing.length > 0}
                       onClick={() => measure([n.Name])}
                     >
                       测速
                     </B>
-                    <B
+                    <B data-action="edit"
                       variant="outline"
                       onClick={() => {
                         set(n);
@@ -857,10 +865,10 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                       ))}
                     </select>
                   </label>
-                  <B variant="outline">
-                    <Plus size={16} />
-                    加入列表
-                  </B>
+                </div>
+                <div className="edit-actions">
+                  <B type="button" variant="outline" onClick={() => showRule(false)}>取消</B>
+                  <B><Plus size={16} />加入列表</B>
                 </div>
               </form>
             </Editor>
@@ -868,6 +876,9 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
           {JSON.stringify(rules) !== JSON.stringify(cfg.rules || []) && (
             <Badge tone="warning">规则待应用</Badge>
           )}
+          <div className="edit-actions">
+          <B type="button" variant="outline" disabled={JSON.stringify(rules) === JSON.stringify(cfg.rules || [])}
+             onClick={() => update(cfg.rules || [])}>取消</B>
           <B
             disabled={
               !rules.length ||
@@ -877,6 +888,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
           >
             {review ? "预览规则" : "保存规则"}
           </B>
+          </div>
         </Card>
       </div>
       {editor && !reviewing && (
@@ -979,11 +991,9 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                 </div>
               </div>
               {edit.Name && <p>敏感字段留空沿用原值</p>}
-              <div className="actions">
+              <div className="edit-actions">
+                <B type="button" variant="outline" onClick={close}>取消</B>
                 <B>{review ? "预览节点变更" : "保存节点"}</B>
-                <B type="button" variant="outline" onClick={close}>
-                  取消
-                </B>
               </div>
             </form>
           </div>
@@ -999,7 +1009,7 @@ export function Preflight({ read }: { read: (path: string) => Promise<any> }) {
   return (
     <>
       <div className="checks">
-        <B
+        <B data-action="check"
           type="button"
           disabled={busy}
           variant="outline"
@@ -1113,7 +1123,7 @@ function HostAddress({info,run,admin}:{info:D;run:Call;admin:boolean}) {
   const prefix = info.network?.split("/")[1];
   return (
     <Card title="本机 IPv4" action={admin && !info.reason && draft===null &&
-      <B type="button" variant="outline" onClick={()=>setDraft(info.address)}>设置固定 IP</B>}>
+      <B data-action="edit" type="button" variant="outline" onClick={()=>setDraft(info.address)}>设置固定 IP</B>}>
       <div className="actions">
         <strong>{info.address || "—"}{prefix && "/"+prefix}</strong>
         {info.method && <Badge>{info.method}</Badge>}
@@ -1128,8 +1138,10 @@ function HostAddress({info,run,admin}:{info:D;run:Call;admin:boolean}) {
           <p className="hint">选择 {info.network} 内未占用的地址，并在路由器上保留该地址。网关和 DNS 保持不变。</p>
           <div className="actions">
             <input aria-label="固定 IPv4 地址" style={{maxWidth:210}} required autoFocus value={draft} onChange={e=>setDraft(e.target.value)} />
-            <B disabled={!draft.trim() || (draft.trim()===info.address && info.method!=="DHCP")}>预览变更</B>
+          </div>
+          <div className="edit-actions">
             <B type="button" variant="outline" onClick={()=>setDraft(null)}>取消</B>
+            <B disabled={!draft.trim() || (draft.trim()===info.address && info.method!=="DHCP")}>保存固定 IP</B>
           </div>
         </form>
       )}
@@ -1157,6 +1169,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
     openDevice(true);
   };
   const [networkEditor, openNetwork] = useState(false);
+  const [enabledDraft, setEnabledDraft] = useState<boolean>();
+
   const lan =
     selectedLAN ??
     (saved.LAN ||
@@ -1184,6 +1198,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
     saved.Router || gw?.gateway,
   );
   const modeChanged = gateway !== !!saved.Gateway;
+  const enableOnSave = enabledDraft ?? (networkEditor || !!saved.Enabled || modeChanged || saved.WorkMode === "explicit");
   const emptySelection = !gateway && !clients.some((c) => c.Policy !== "off");
   function setPolicy(row: D, next: string) {
     const rest = clients.filter((c) => c.IP !== row.IP);
@@ -1222,7 +1237,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           Interface: iface?.device || "",
           LAN: lan,
           Clients: clients,
-          IPv4: !!v.IPv4,
+          IPv4: true,
           Gateway: gateway,
           NAT: gateway || !!v.NAT,
           WorkMode: workMode,
@@ -1230,7 +1245,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           IPv6: !plain && gateway && !!v.IPv6,
           SmartDNS: !plain && dnsOn && smartDNS,
           ViaProxy: !plain && dnsOn && (smartDNS || viaProxy),
-          Enabled: !plain && !!v.Enabled,
+          Enabled: !plain && enableOnSave,
           Cache: Number(v.Cache || 256),
         }),
       )}
@@ -1261,11 +1276,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             <SwitchRow
               label="启用网关"
               name="Enabled"
-              defaultChecked={
-                networkEditor ||
-                !!saved.Enabled ||
-                saved.WorkMode === "explicit"
-              }
+              checked={enableOnSave}
+              onChange={e => setEnabledDraft(e.target.checked)}
             />
           </div>
           {!gateway && (
@@ -1404,15 +1416,13 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           {!plain && "IPv6 需另设本机为 IPv6 网关。加密 DNS 可能绕过分流。"}
           {dnsOn && "备用 DNS 可直连。"}
         </small>
-        <label>
-          <input type="checkbox" name="IPv4" required />
-          已确认范围和恢复方式
-        </label>
+        <div className="edit-actions">
         <B
           type="button"
           variant="outline"
           onClick={() => {
-            if (firstSetup && dirty) {
+            setEnabledDraft(undefined);
+            if (dirty) {
               setGateway(!!saved.Gateway);
               set(saved.Clients || []);
             }
@@ -1427,7 +1437,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
         >
           取消
         </B>
-        <B>预览变更</B>
+        <B>{plain || enableOnSave ? "保存并生效" : "保存配置"}</B>
+        </div>
       </div>
     </form>
   );
@@ -1443,7 +1454,12 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                   type="button"
                   key={String(all)}
                   aria-pressed={gateway === all}
-                  onClick={() => setGateway(all)}
+                  onClick={() => {
+                    if (gateway === all) return;
+                    setGateway(all);
+                    setEnabledDraft(undefined);
+                    if (plain || (!all && workMode === "tun")) chooseMode("tproxy");
+                  }}
                 >
                   {all ? "整段接管" : "指定设备"}
                 </button>
@@ -1489,13 +1505,13 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             : gateway
               ? "未指定策略的设备默认智能分流"
               : "仅接管已指定策略的设备"}
-          {modeChanged ? " · 待应用" : ""}
+          {modeChanged && (enableOnSave && !plain ? " · 保存后启用" : " · 保存后不接管")}
         </p>
       </Card>
       <Card
         title={"设备列表 · " + devices.length}
         action={
-          <B onClick={() => beginDevice({})}>
+          <B data-action="edit" onClick={() => beginDevice({})}>
             <Plus size={15} />
             添加设备
           </B>
@@ -1557,7 +1573,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                   </td>
                   <td>
                     <div className="actions">
-                      <B
+                      <B data-action="edit"
                         variant="outline"
                         onClick={() =>
                           beginDevice(
@@ -1648,24 +1664,12 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                 defaultChecked={draft.DNS}
               />
             </div>
-            <B variant="outline">加入列表</B>
+            <div className="edit-actions">
+              <B type="button" variant="outline" onClick={() => openDevice(false)}>取消</B>
+              <B>加入列表</B>
+            </div>
           </form>
         </Editor>
-      )}
-      {dirty && (
-        <div className="lan-pending">
-          <span role="status">修改未应用，离开将丢失</span>
-          <B
-            variant="outline"
-            onClick={() => {
-              setGateway(!!saved.Gateway);
-              set(saved.Clients || []);
-              openNetwork(false);
-            }}
-          >
-            撤销
-          </B>
-        </div>
       )}
       {!showSettings && !firstSetup && (dirty || networkEditor) && (
         <form
@@ -1679,10 +1683,10 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
               Router: saved.Router || gw?.gateway,
               Devices: [],
               Clients: clients,
-              WorkMode: networkEditor || !gateway ? "" : saved.WorkMode,
+              WorkMode: networkEditor || !gateway || saved.WorkMode === "explicit" ? "tproxy" : saved.WorkMode,
               IPv6: gateway && !!saved.IPv6,
-              Enabled: !!saved.Enabled || networkEditor,
-              IPv4: !!v.IPv4,
+              Enabled: enableOnSave,
+              IPv4: true,
             }),
           )}
         >
@@ -1696,20 +1700,14 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                   : "指定设备"}{" "}
             · {saved.CIDR}
           </span>
-          <label>
-            <input type="checkbox" name="IPv4" required />
-            已确认 IPv4 范围和恢复方式
-          </label>
-          {networkEditor && (
-            <B
-              type="button"
-              variant="outline"
-              onClick={() => openNetwork(false)}
-            >
-              取消启用
-            </B>
-          )}
-          <B disabled={emptySelection}>预览变更</B>
+          <div className="edit-actions">
+            <B type="button" variant="outline" onClick={() => {
+              setGateway(!!saved.Gateway);
+              set(saved.Clients || []);
+              openNetwork(false);
+            }}>取消</B>
+            <B disabled={emptySelection}>{enableOnSave ? "保存并生效" : "保存配置"}</B>
+          </div>
         </form>
       )}
       {data.hostIP && <HostAddress key={data.change?.revision} info={data.hostIP} run={run} admin={admin} />}
@@ -1767,7 +1765,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           <Card
             title="系统 DNS"
             action={
-              <B
+              <B data-action="check"
                 type="button"
                 variant="outline"
                 disabled={probing}
@@ -1864,7 +1862,7 @@ function Components({ data, run, read, admin }: Props) {
           本机服务
         </h2>
         <Preflight read={read} />
-        <B variant="outline" onClick={() => run("components/check")}>
+        <B data-action="refresh" variant="outline" onClick={() => run("components/check")}>
           <RefreshCw size={15} />
           检查更新
         </B>
@@ -1891,6 +1889,11 @@ function Components({ data, run, read, admin }: Props) {
           const blocked = !authorized ? "未授权管理此安装方式" : "";
           const hint = hasNew ? blocked || "更新时服务会短暂重启" : "";
           const state = v.states?.[k === "gateway" ? "web" : k] || "未知";
+          const missing = (k === "mihomo" || k === "tailscale") && !current && state !== "active";
+          const standby = state === "inactive" && !missing && (
+            (k === "mihomo" && !data.change?.proxy?.settings?.Enabled) ||
+            (k === "dns" && !(data.change?.network?.settings?.Enabled && data.change?.network?.settings?.DNS))
+          );
           return (
             <article key={k} className="service-tile" data-service={k}>
               <div className="service-identity">
@@ -1908,7 +1911,7 @@ function Components({ data, run, read, admin }: Props) {
                           recovery: "故障恢复",
                         } as Record<string, string>
                       )[k] ||
-                      "版本未知"}
+                      (missing ? "未安装" : "版本未知")}
                   </div>
                 </div>
               </div>
@@ -1956,7 +1959,7 @@ function Components({ data, run, read, admin }: Props) {
                 >
                   {{
                     active: "运行中",
-                    inactive: "未运行",
+                    inactive: missing ? "未安装" : standby ? "未启用" : "未运行",
                     failed: "运行失败",
                     activating: "启动中",
                     deactivating: "停止中",
@@ -1977,7 +1980,7 @@ function Components({ data, run, read, admin }: Props) {
                       {installing === k ? "更新中…" : "立即更新"}
                     </B>
                   )}
-                  {["tailscale", "mihomo", "dns"].includes(k) && (
+                  {admin && !missing && !standby && ["tailscale", "mihomo", "dns"].includes(k) && (
                     <B
                       variant="outline"
                       disabled={!!installing}
@@ -2275,6 +2278,7 @@ function System({ data, run, admin }: Props) {
       copy("请手动复制");
     }
   }
+  const [renaming, rename] = useState("");
   const [accessOpen, setAccessOpen] = useState(false);
   const [archive, store] = useState<D>(),
     [msg, error] = useState(""),
@@ -2306,8 +2310,10 @@ function System({ data, run, admin }: Props) {
                       ? "管理员"
                       : "只读"}
                 </Badge>
-                {u.role === "viewer" && (
-                  <div className="actions">
+                <div className="actions">
+                  <B type="button" data-action="edit" onClick={() => rename(u.name)}>修改用户名</B>
+                  {u.role === "viewer" && (
+                    <>
                     <B
                       variant="outline"
                       onClick={() =>
@@ -2333,11 +2339,32 @@ function System({ data, run, admin }: Props) {
                     >
                       删除
                     </B>
-                  </div>
-                )}
+                    </>
+                  )}
+                </div>
               </InfoCard>
             ))}
           </ul>
+          {renaming && (
+            <Editor title="修改用户名" close={() => rename("")}>
+              <form onSubmit={submit(async v => {
+                const result = await run("users/rename", {Username: renaming, Name: v.Name}, "PUT");
+                if (!result) return;
+                rename("");
+                if (result.self) location.reload();
+              })}>
+                <label>新用户名
+                  <input name="Name" required minLength={2} maxLength={32} autoComplete="off"
+                    pattern="[a-zA-Z0-9_.\-]{2,32}" defaultValue={renaming} />
+                </label>
+                <small>2–32 位，可用字母、数字、点、下划线和短横线。密码保持不变，其他会话将退出。</small>
+                <div className="edit-actions">
+                  <B type="button" variant="outline" onClick={() => rename("")}>取消</B>
+                  <B type="submit">保存</B>
+                </div>
+              </form>
+            </Editor>
+          )}
           <details>
             <summary>
               <UserPlus size={16} />
@@ -2355,14 +2382,17 @@ function System({ data, run, admin }: Props) {
               <div className="fields">
                 {field("用户名", "Username", "", "text", true)}
                 {field(
-                  "密码（至少 12 个字符）",
+                  "密码（至少 8 个字符）",
                   "Password",
                   "",
                   "password",
                   true,
                 )}
               </div>
-              <B>创建账户</B>
+              <div className="edit-actions">
+                <CancelDetails />
+                <B>创建账户</B>
+              </div>
             </form>
           </details>
           <details>
@@ -2380,14 +2410,17 @@ function System({ data, run, admin }: Props) {
               <div className="fields">
                 {field("当前密码", "Current", "", "password", true)}
                 {field(
-                  "新密码（至少 12 个字符）",
+                  "新密码（至少 8 个字符）",
                   "Password",
                   "",
                   "password",
                   true,
                 )}
               </div>
-              <B>修改并重新登录</B>
+              <div className="edit-actions">
+                <CancelDetails />
+                <B>修改并重新登录</B>
+              </div>
             </form>
           </details>
           <details>
@@ -2499,11 +2532,10 @@ function System({ data, run, admin }: Props) {
                   <textarea name="PrivateKey" required autoComplete="off" />
                 </label>
               </div>
-              <div className="actions">
-                <B>校验证书并开启</B>
+              <div className="edit-footer">
                 <B
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   onClick={async () => {
                     if (
                       confirm("关闭附加 HTTPS 入口并删除此处保存的证书？") &&
@@ -2514,6 +2546,10 @@ function System({ data, run, admin }: Props) {
                 >
                   关闭附加入口
                 </B>
+                <div className="edit-actions">
+                  <B type="button" variant="outline" onClick={e => { e.currentTarget.form?.reset(); setAccessOpen(false); }}>取消</B>
+                  <B>校验证书并开启</B>
+                </div>
               </div>
             </form>
           </div>
@@ -2549,7 +2585,10 @@ function System({ data, run, admin }: Props) {
                 "",
                 "password",
               )}
-              <B>导出备份</B>
+              <div className="edit-actions">
+                <CancelDetails />
+                <B>导出备份</B>
+              </div>
             </form>
           </details>
           <details>
@@ -2623,7 +2662,15 @@ function System({ data, run, admin }: Props) {
                   </label>
                   {field("加密备份口令", "Passphrase", "", "password")}
                 </div>
+                <div className="edit-actions">
+                <B type="button" variant="outline" onClick={e => {
+                  const panel = e.currentTarget.closest("details");
+                  e.currentTarget.form?.reset();
+                  store(undefined); set(undefined); error(""); const input = panel?.querySelector<HTMLInputElement>("input[type=file]"); if (input) input.value = "";
+                  panel?.removeAttribute("open");
+                }}>取消</B>
                 <B>{subs ? "确认导入" : "校验并预览恢复"}</B>
+              </div>
               </form>
             )}
           </details>

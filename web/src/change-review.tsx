@@ -285,6 +285,9 @@ export function ChangeReview({
         ) : (
           <p>可显示的字段没有变化，请核对完整配置。</p>
         )}
+        {b.Kind === "mesh" && c.disableLink && (
+          <p>关闭出口节点将同时关闭出口代理联动。</p>
+        )}
         {b.Kind === "meshproxy" && (
           <p>
             仅作用于已获授权并选择本机为出口的设备。

@@ -183,7 +183,8 @@ func networkSettings(s Settings) (Settings, error) {
 			n.Clients = append(n.Clients, Device{IP: ip, Policy: "proxy", Failure: s.Failure, DNS: s.DNS})
 		}
 	}
-	if len(n.Clients) == 0 && !n.Enabled && n.WorkMode != "explicit" {
+	// Whole-LAN policies do not need per-device overrides, even when paused.
+	if len(n.Clients) == 0 && !n.Gateway && !n.Enabled && n.WorkMode != "explicit" {
 		return Settings{Kind: "network"}, nil
 	}
 	if len(n.Clients) > 128 {

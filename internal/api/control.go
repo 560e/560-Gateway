@@ -17,6 +17,14 @@ import (
 
 var rateLimit = errors.New("limit")
 
+func validAccountPassword(password string) bool {
+	if len(password) > 256 || strings.TrimSpace(password) != password {
+		return false
+	}
+	chars := []rune(password)
+	return len(chars) >= 8 && strings.Trim(password, string(chars[0])) != ""
+}
+
 func (s *Server) revoke(name string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -74,6 +82,47 @@ func (s *Server) accounts(method, op, k string, u Session, i Input) (any, error)
 		}
 		return nil, missing
 	}
+	if op == "users/rename" && method == "PUT" {
+		if u.Role != "admin" || !accountName.MatchString(i.Username) || !accountName.MatchString(i.Name) || i.Name == i.Username {
+			return nil, core.Invalid
+		}
+		tx, err := s.db.Begin()
+		if err != nil {
+			return nil, core.Offline
+		}
+		defer tx.Rollback()
+		var taken bool
+		if tx.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE name=? UNION ALL SELECT 1 FROM disabled WHERE name=?)", i.Name, i.Name).Scan(&taken) != nil {
+			return nil, core.Offline
+		}
+		if taken {
+			return nil, errors.New("用户名已被使用")
+		}
+		result, err := tx.Exec("UPDATE users SET name=? WHERE name=? AND (role='viewer' OR name=?)", i.Name, i.Username, u.User)
+		if err != nil {
+			return nil, core.Offline
+		}
+		if n, err := result.RowsAffected(); err != nil || n != 1 {
+			return nil, missing
+		}
+		if _, err := tx.Exec("UPDATE disabled SET name=? WHERE name=?", i.Name, i.Username); err != nil || tx.Commit() != nil {
+			return nil, core.Offline
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for id, session := range s.sessions {
+			if session.User != i.Username {
+				continue
+			}
+			if id == k {
+				session.User = i.Name
+				s.sessions[id] = session
+			} else {
+				delete(s.sessions, id)
+			}
+		}
+		return M{"self": i.Username == u.User}, nil
+	}
 	if op == "auth/password" && method == "PUT" {
 		if !s.allow("password", 5) {
 			return nil, rateLimit
@@ -83,7 +132,7 @@ func (s *Server) accounts(method, op, k string, u Session, i Input) (any, error)
 		if s.db.QueryRow("SELECT salt,hash FROM users WHERE name=?", u.User).Scan(&salt, &h) != nil || subtle.ConstantTimeCompare(key(i.Current, salt), h) != 1 {
 			return nil, errors.New("当前密码错误")
 		}
-		if len([]rune(i.Password)) < 12 || len(i.Password) > 256 || i.Password == i.Current || strings.TrimSpace(i.Password) != i.Password || strings.Trim(i.Password, string([]rune(i.Password)[0])) == "" {
+		if i.Password == i.Current || !validAccountPassword(i.Password) {
 			return nil, core.Invalid
 		}
 		salt = core.Token()

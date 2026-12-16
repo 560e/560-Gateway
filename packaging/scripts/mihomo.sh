@@ -11,5 +11,8 @@ echo "$sha  $work/component.gz" | sha256sum -c -
 gzip -dc "$work/component.gz" > "$work/mihomo"
 dst=/usr/lib/560-gateway/mihomo
 [ ! -e "$dst" ] || { echo "已有专用内核，请在维护窗口复核"; exit 1; }
-install -m 0755 "$work/mihomo" "$dst"
+chmod 0755 "$work/mihomo"
+"$work/mihomo" -v
+install -m 0755 "$work/mihomo" "$dst.new"
+mv -T "$dst.new" "$dst"
 echo "已校验并安装专用 Mihomo，未启动代理。"

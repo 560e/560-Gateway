@@ -192,16 +192,7 @@ export function SiteEditor({
               {draft.copyright} {draft.filing}
             </small>
           </div>
-          <div className="actions">
-            <Button disabled={!dirty}>保存站点设置</Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!dirty}
-              onClick={() => set(site)}
-            >
-              撤销修改
-            </Button>
+          <div className="edit-footer">
             <Button
               type="button"
               variant="outline"
@@ -210,7 +201,19 @@ export function SiteEditor({
               <RotateCcw size={16} />
               恢复站点默认值
             </Button>
-            {dirty && <small>预览中，保存后生效</small>}
+            <div className="edit-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  set(site);
+                  edit(false);
+                }}
+              >
+                取消
+              </Button>
+              <Button disabled={!dirty}>保存站点设置</Button>
+            </div>
           </div>
         </form>
       </div>

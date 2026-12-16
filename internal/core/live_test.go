@@ -276,3 +276,18 @@ func TestLookup(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+
+func TestWholeLANSave(t *testing.T) {
+	if os.Getenv("GW_LIVE") != "yes" {
+		t.Skip("isolated lab only")
+	}
+	s := Settings{Kind: "network", Gateway: true, Failure: "direct", IPv4: true, NAT: true, LAN: "192.168.18.2", CIDR: "192.168.18.0/24", Router: "192.168.18.1", Interface: "gwtest"}
+	for _, enabled := range []bool{false, true, false} {
+		s.Enabled = enabled
+		next, err := networkSettings(s)
+		if err != nil || next.Enabled != enabled || next.Transparent != enabled || !next.Gateway || next.CIDR != s.CIDR || next.Interface != s.Interface {
+			t.Fatalf("whole LAN settings lost: %+v %v", next, err)
+		}
+		s = next
+	}
+}

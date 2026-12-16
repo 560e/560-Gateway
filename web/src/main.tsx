@@ -603,12 +603,13 @@ function Console({ user }: { user: Data }) {
   const appearance = useAppearance();
   const [connectionOpen, editConnection] = useState(false);
   const [policyOpen, editPolicy] = useState(false);
+  const [suggestedSubnet, suggestSubnet] = useState("");
   const proxyPlan = useRef<string | undefined>(undefined);
   const [proxyOpen, editProxy] = useState(false);
   const [secondsShown, setSecondsShown] = useState(60);
   const connection = useRef<HTMLFormElement>(null);
   type PolicyDraft = Omit<MeshDraft, "Routes"> & { Routes?: string };
-  const [imported, importPolicy] = useState<PolicyDraft | null>(null);
+  const [policyDraft, importPolicy] = useState<PolicyDraft | null>();
   function loadPolicy(value?: MeshDraft | null) {
     importPolicy(value ? { ...value, Routes: value.Routes?.join(",") } : null);
   }
@@ -691,9 +692,19 @@ function Console({ user }: { user: Data }) {
     const id = window.setTimeout(() => setSaved(false), 2200);
     return () => clearTimeout(id);
   }, [saved]);
+  useEffect(() => {
+    suggestSubnet("");
+    if (page !== 1 || !policyOpen) return;
+    let open = true;
+    api("system/address").then((info) => {
+      if (open && info.address && info.network && !info.reason)
+        suggestSubnet(info.network);
+    }).catch(() => {});
+    return () => { open = false; };
+  }, [page, policyOpen]);
   function restoreProfile(value: Data | null) {
     setProfile(value);
-    loadPolicy(value?.Policy);
+    importPolicy(undefined);
     setDirty(false);
   }
   useEffect(() => {
@@ -804,11 +815,10 @@ function Console({ user }: { user: Data }) {
     };
   }, [page, tick, data.change?.status, light]);
   async function run(path: string, b: Data = {}, method = "POST", file = "") {
-    const quick =
-      path === "changes/plan" &&
-      b.Settings?.Kind === "proxy" &&
-      !!p.Enabled &&
-      ["routing", "rules", "node", "delete", "auto"].includes(b.Settings.Edit);
+    if (saving.current) return;
+    const subscription = /^subscriptions\/[^/]+\/(refresh|previous|cached)$/.test(path);
+    const kind = subscription ? "proxy" : path === "changes/plan" ? b.Settings?.Kind : "";
+    const quick = ["mesh", "meshproxy", "proxy", "network", "performance", "address"].includes(kind);
     saving.current = quick;
     setSaved(false);
     wait(true);
@@ -846,11 +856,9 @@ function Console({ user }: { user: Data }) {
         d?.status === "validated" &&
         d.id &&
         d.digest &&
-        d.revision === c.revision &&
+        d.revision === (c?.revision ?? 0) &&
         !d.requireSSH &&
-        d.before?.settings?.Enabled &&
-        d.after?.settings?.Enabled &&
-        d.after.settings.Kind === "proxy"
+        d.after?.settings?.Kind === kind
       ) {
         const base = "changes/" + encodeURIComponent(d.id) + "/";
         const token = { expected_revision: d.revision, Digest: d.digest };
@@ -858,6 +866,7 @@ function Console({ user }: { user: Data }) {
         d =
           applied.status === "awaiting_confirm" &&
           !applied.requireSSH &&
+          (kind !== "address" || d.before?.settings?.LAN === d.after.settings.LAN) &&
           applied.id === d.id &&
           applied.digest === d.digest &&
           applied.revision === d.revision
@@ -897,12 +906,14 @@ function Console({ user }: { user: Data }) {
         }));
       }
       if (path === "mesh/profile") {
-        restoreProfile(d);
+        setProfile(d);
+        if (method === "DELETE") importPolicy(null);
+        setDirty(false);
         editConnection(false);
         say(
           method === "DELETE"
             ? "已删除保存的组网配置，当前连接不变"
-            : "已保存组网配置，当前连接和路由不变",
+            : "已保存组网配置",
         );
       } else if (path === "system/site") say("已保存站点设置");
       else if (d?.tested)
@@ -981,7 +992,7 @@ function Console({ user }: { user: Data }) {
       return d ?? true;
     } catch (e: any) {
       markFailed(true);
-      say(e.message);
+      say(subscription ? "订阅应用失败，" + e.message : e.message);
       reload((t) => t + 1);
     } finally {
       saving.current = false;
@@ -1016,6 +1027,10 @@ function Console({ user }: { user: Data }) {
       "applying",
       "rolling_back",
     ].includes(c.status);
+  // Connected devices use live routes unless the user explicitly edits/imports them.
+  const fallback = mesh?.BackendState === "Running" ? null : profile?.Policy;
+  const imported = policyDraft !== undefined ? policyDraft : fallback
+    ? { ...fallback, Routes: fallback.Routes?.join(",") } : null;
   const onImport: React.ComponentProps<typeof MeshImport>["onPolicy"] = (
     value,
     mode,
@@ -1024,14 +1039,14 @@ function Console({ user }: { user: Data }) {
       restoreProfile(profile);
       return;
     }
-    setDirty(true);
+    if (mode === "replace") setDirty(true);
     if (mode === "replace") editConnection(true);
     if (value) editPolicy(true);
     if (mode === "routes")
-      importPolicy((old) => ({
-        ...old,
+      importPolicy({
+        ...imported,
         Routes: value?.Routes?.join(","),
-      }));
+      });
     else loadPolicy(value);
   };
   function saveProfile(v: Data) {
@@ -1066,7 +1081,7 @@ function Console({ user }: { user: Data }) {
       string
     >;
     if (
-      confirm(
+      (!v.Force && (mesh.BackendState !== "Running" || (profile?.Server ?? "") === v.Server)) || confirm(
         (saveFirst ? "将保存配置并连接 " : "即将连接 ") +
           (v.Server || "官方 Tailscale") +
           "。" +
@@ -1087,23 +1102,20 @@ function Console({ user }: { user: Data }) {
         Profile: { Revision: saved?.Revision },
       });
       if (connected?.BackendState === "Running") {
-        if (saveFirst && saved.Policy && connected.Settings && !pending) {
-          await previewMesh("all", connected.Settings, {
-            ...connected.Settings,
-            ...saved.Policy,
-          });
-        } else say("已连接。请在「子网与出口」核对并应用网络选项。");
+        if (saveFirst && policyOpen) loadPolicy(saved.Policy);
+        say("已连接");
       }
     }
   }
   const live = mesh?.Settings;
+  // A suggestion belongs only to the open editor, never the saved login profile.
+  const suggested = policyOpen && live && !live.Routes?.length &&
+    imported?.Routes === undefined ? suggestedSubnet : "";
+  const routeText = imported?.Routes ?? (live?.Routes?.join(",") || suggested);
   const meshForm: Data = {
     ...live,
     ...imported,
-    Routes:
-      imported?.Routes === undefined
-        ? (live?.Routes ?? [])
-        : split(imported.Routes),
+    Routes: split(routeText),
   };
   const meshReady = !!live && mesh?.BackendState === "Running" && !pending;
   const routeKey = (v: Data) => [...(v?.Routes || [])].sort().join(",");
@@ -1119,18 +1131,13 @@ function Console({ user }: { user: Data }) {
     !live?.Exit &&
     mesh?.ExitChecks?.length
   );
-  function previewMesh(
-    scope: "all" | "subnet" | "exit",
-    current = live,
-    desired = meshForm,
-  ) {
-    const flags = scope === "all" ? desired : current;
+  function saveMesh(current = live, desired = meshForm) {
     const target = {
       Kind: "mesh",
-      Routes: (scope === "exit" ? current : desired).Routes ?? [],
-      Exit: !!(scope === "subnet" ? current : desired).Exit,
-      AcceptDNS: !!flags.AcceptDNS,
-      AcceptRoutes: !!flags.AcceptRoutes,
+      Routes: desired.Routes ?? [],
+      Exit: !!desired.Exit,
+      AcceptDNS: !!desired.AcceptDNS,
+      AcceptRoutes: !!desired.AcceptRoutes,
     };
     if (differs(current, target)) return plan(target);
   }
@@ -1232,15 +1239,6 @@ function Console({ user }: { user: Data }) {
                         open={connectionOpen}
                         set={editConnection}
                       />
-                      {connectionOpen && (
-                        <B
-                          form="mesh-connection"
-                          type="submit"
-                          aria-label="保存配置"
-                        >
-                          保存配置
-                        </B>
-                      )}
                     </>
                   )
                 }
@@ -1254,7 +1252,7 @@ function Console({ user }: { user: Data }) {
                   id="mesh-connection"
                   onChange={() => setDirty(true)}
                   autoComplete="off"
-                  onSubmit={form(saveProfile)}
+                  onSubmit={form((v) => mesh?.Managed ? connectMesh(true) : saveProfile(v))}
                 >
                   {!connectionOpen && (
                     <>
@@ -1335,23 +1333,10 @@ function Console({ user }: { user: Data }) {
                             ? "组网配置已保存"
                             : "未保存"}
                       </Badge>
-                      {connectionOpen && (
-                        <span>保存后需单独连接和应用路由</span>
-                      )}
                     </div>
                   )}
-                  <div className="actions">
-                    {admin &&
-                      mesh?.Managed &&
-                      mesh.BackendState !== "Running" && (
-                        <B
-                          type="button"
-                          onClick={() => connectMesh(true)}
-                          disabled={!!pending}
-                        >
-                          保存并连接
-                        </B>
-                      )}
+                  <div className="actions connection-tools">
+                    {!connectionOpen && (
                     <B
                       variant="outline"
                       type="button"
@@ -1359,10 +1344,11 @@ function Console({ user }: { user: Data }) {
                       disabled={!mesh?.Managed}
                     >
                       连接
-                    </B>
+                    </B>)}
                     <B
                       type="button"
                       variant="outline"
+                      data-action="check"
                       onClick={() => run("mesh/diagnostics", { Async: true })}
                     >
                       网络诊断
@@ -1380,8 +1366,8 @@ function Console({ user }: { user: Data }) {
                               if (
                                 confirm(
                                   i
-                                    ? "注销会清除当前节点身份，需要重新登录。确认注销？"
-                                    : "确认断开组网连接？",
+                                    ? "注销将撤回子网和出口、关闭出口联动并清除节点身份。确认注销？"
+                                    : "断开将撤回子网和出口、关闭出口联动，保留连接配置。确认断开？",
                                 )
                               )
                                 run("mesh/" + v, { Confirm: "mesh/" + v });
@@ -1412,6 +1398,18 @@ function Console({ user }: { user: Data }) {
                         )}
                       </div>
                     </details>
+                    {connectionOpen && (
+                      <div className="edit-actions">
+                        <B type="button" variant="outline" onClick={() => {
+                          connection.current?.reset();
+                          setDirty(false);
+                          editConnection(false);
+                        }}>取消</B>
+                        <B form="mesh-connection" type="submit">
+                          {mesh?.Managed ? "保存并连接" : "保存配置"}
+                        </B>
+                      </div>
+                    )}
                   </div>
                 </form>
               </Panel>
@@ -1424,22 +1422,13 @@ function Console({ user }: { user: Data }) {
                       open={policyOpen}
                       set={editPolicy}
                     />
-                    {policyOpen && (
-                      <B
-                        form="mesh-policy"
-                        disabled={!meshReady || blockedExit || !policyDiff}
-                      >
-                        预览变更
-                      </B>
-                    )}
                   </>
                 }
               >
                 <form
                   id="mesh-policy"
-                  onChange={() => setDirty(true)}
                   onSubmit={form(() => {
-                    if (meshReady && !blockedExit) previewMesh("all");
+                    if (meshReady && !blockedExit) saveMesh();
                   })}
                 >
                   <div className="edit-fields" hidden={!policyOpen}>
@@ -1448,15 +1437,12 @@ function Console({ user }: { user: Data }) {
                       name="Routes"
                       placeholder="多个 CIDR 用逗号分隔"
                       required={false}
-                      value={
-                        imported?.Routes ??
-                        mesh?.Settings?.Routes?.join(",") ??
-                        ""
-                      }
+                      value={routeText}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         importPolicy({ ...imported, Routes: e.target.value })
                       }
                     />
+                    {suggested && <small>已按本机网段填写，保存后才通告。</small>}
                     <div className="policy-facts">
                       {[
                         ["Exit", "通告出口节点"],
@@ -1511,50 +1497,25 @@ function Console({ user }: { user: Data }) {
                   {imported && (!live || policyDiff) && (
                     <p role="status">
                       <Badge tone="warning">路由待应用</Badge>{" "}
-                      {!live ? "连接后可预览路由" : "请预览并确认"}
+                      {!live ? "连接后可保存路由" : "保存后生效"}
                     </p>
                   )}
                   {blockedExit && (
                     <p className="alert">
-                      出口不可用，请取消通告或仅预览子网。
+                      出口不可用，请关闭出口通告后保存。
                       {mesh.ExitChecks.join(" · ")}
                     </p>
                   )}
-                  {meshForm.Exit &&
-                    live &&
-                    !live.Exit &&
-                    !mesh.IPv6Ready &&
-                    !blockedExit && (
-                      <p>
-                        应用出口时将开启 IPv6
-                        转发并保留现有路由通告设置。撤销时恢复网关接管的转发设置。
-                      </p>
-                    )}
-
+                  {policyOpen && meshForm.Exit && live && !live.Exit && !mesh.IPv6Ready && !blockedExit && (
+                    <small>启用出口将同时开启 IPv6 转发。</small>
+                  )}
                   {policyOpen && (
-                    <div className="actions">
-                      <B
-                        type="button"
-                        variant="outline"
-                        disabled={
-                          !meshReady || routeKey(live) === routeKey(meshForm)
-                        }
-                        onClick={() => previewMesh("subnet")}
-                      >
-                        仅预览子网
-                      </B>
-                      <B
-                        type="button"
-                        variant="outline"
-                        disabled={
-                          !meshReady ||
-                          blockedExit ||
-                          !!meshForm.Exit === !!live?.Exit
-                        }
-                        onClick={() => previewMesh("exit")}
-                      >
-                        仅预览出口
-                      </B>
+                    <div className="edit-actions">
+                      <B type="button" variant="outline" onClick={() => {
+                        importPolicy(undefined);
+                        editPolicy(false);
+                      }}>取消</B>
+                      <B type="submit" form="mesh-policy" disabled={!meshReady || blockedExit || !policyDiff}>保存并生效</B>
                     </div>
                   )}
                 </form>
@@ -1753,16 +1714,22 @@ function Console({ user }: { user: Data }) {
                       </div>
                     </details>
                     <small>启动检测失败将自动回滚</small>
-                    <div className="actions">
-                      <B>{p.Enabled ? "预览变更" : "预览启用"}</B>
+                    <div className="edit-footer">
                       <B
                         variant="destructive"
                         type="button"
                         disabled={!p.Enabled}
                         onClick={() => plan({ Kind: "proxy", Enabled: false })}
                       >
-                        预览停用
+                        停用代理
                       </B>
+                      <div className="edit-actions">
+                        <B type="button" variant="outline" onClick={e => {
+                          e.currentTarget.form?.reset();
+                          editProxy(false);
+                        }}>取消</B>
+                        <B>{p.Enabled ? "保存并生效" : "保存并启用"}</B>
+                      </div>
                     </div>
                   </form>
                 </div>
@@ -1805,7 +1772,7 @@ function Console({ user }: { user: Data }) {
             run={run}
             read={api}
             reviewing={!!pending}
-            review={!p.Enabled}
+            review={false}
             dns={dns}
             probing={probing}
             checkDNS={() => checkDNS(true)}
@@ -1913,6 +1880,7 @@ function Console({ user }: { user: Data }) {
             {appearance.dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <button
+            data-action="refresh"
             aria-label="刷新"
             title="刷新"
             onClick={() => reload((t) => t + 1)}

@@ -48,11 +48,6 @@ export function Routing({
       <h2>
         站点与设备分流
         <EditToggle label="分流设置" open={editing} set={edit} />
-        {editing && (
-          <B form="routing-plan" disabled={busy || !allowed || !dirty}>
-            {review ? "预览分流设置" : "保存分流设置"}
-          </B>
-        )}
       </h2>
       {!allowed && (
         <p className="alert">
@@ -233,6 +228,25 @@ export function Routing({
           </div>
         ))}
       </details>
+      {editing && (
+        <div className="edit-actions">
+          <B
+            type="button"
+            variant="outline"
+            onClick={() => {
+              choose(r.Strategy || "fixed");
+              set(r.Assignments || []);
+              setPrimary(r.Primary || "");
+              edit(false);
+            }}
+          >
+            取消
+          </B>
+          <B form="routing-plan" disabled={busy || !allowed || !dirty}>
+            {review ? "预览分流设置" : "保存分流设置"}
+          </B>
+        </div>
+      )}
     </section>
   );
 }

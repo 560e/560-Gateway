@@ -84,5 +84,5 @@ if command -v dnsmasq >/dev/null;then
  echo 0 > /proc/sys/net/ipv4/conf/gwtest/forwarding
  ss -lnut | grep 11053
  ip netns exec origin dnsmasq --keep-in-foreground --pid-file= --conf-file=/dev/null --user=root --no-resolv --no-hosts --address=/outside.example/1.1.1.1 --address=/origin.test/198.51.100.8 --address=/origin.tail.test/198.51.100.8 --ptr-record=1.18.168.192.in-addr.arpa,origin.test &
- GW_LIVE=yes ./live -test.run '^Test(Live|VLESSMihomo)$' -test.v
+ GW_LIVE=yes ./live -test.run '^Test(Live|WholeLANSave|VLESSMihomo)$' -test.v
 fi
