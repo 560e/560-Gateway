@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+ systemctl stop 560-gateway 560-gateway-agent 560-gateway-recovery
+ /usr/lib/560-gateway/gateway-recovery safe-mode || { echo '请先完成本机恢复，保留安装文件'; exit 1; }
+ systemctl stop 560-gateway-mihomo 560-gateway-dns
+ systemctl disable 560-gateway 560-gateway-agent 560-gateway-recovery
+fi

@@ -1,0 +1,34 @@
+[Unit]
+Description=五六零人工智能网络平台
+After=560-gateway-agent.service
+Wants=560-gateway-agent.service
+StartLimitIntervalSec=90
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=gw560
+Group=gw560
+ReadWritePaths=/var/lib/560-gateway/web
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ExecStart=/usr/bin/560-gateway serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+TimeoutStopSec=8
+TasksMax=96
+Environment=GOMEMLIMIT=128MiB
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+PrivateTmp=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=80
+
+[Install]
+WantedBy=multi-user.target

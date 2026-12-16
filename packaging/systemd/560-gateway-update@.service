@@ -1,0 +1,11 @@
+[Unit]
+Description=五六零人工智能网络平台 组件维护 %i
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/560-gateway/update.sh %i
+PrivateTmp=yes
+ProtectHome=yes
+TimeoutStartSec=300
+UMask=0022

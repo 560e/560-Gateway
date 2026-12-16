@@ -1,0 +1,53 @@
+name: Gateway
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+      - run: python3 tests/integration/mirror.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: make build
+      - run: go vet ./...
+      - run: |
+          # The lab only needs Ubuntu packages, independent of runner vendor feeds.
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y nftables iproute2 dnsmasq-base
+          python3 - <<'PY'
+          import json,os,hashlib,gzip,tarfile,urllib.request,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'upstream'
+          root.mkdir()
+          for name in ['tailscale','mihomo']:
+              asset=json.load(open('components.lock.json'))[name]['linux']['amd64']
+              b=urllib.request.urlopen(asset['url'],timeout=90).read()
+              assert hashlib.sha256(b).hexdigest()==asset['sha256']
+              if name=='mihomo': (root/name).write_bytes(gzip.decompress(b))
+              else:
+                  (root/'ts.tgz').write_bytes(b)
+                  with tarfile.open(root/'ts.tgz') as ar:
+                      for entry in ar:
+                          if entry.isfile() and entry.name.split('/')[-1] in ('tailscale','tailscaled'):
+                              (root/entry.name.split('/')[-1]).write_bytes(ar.extractfile(entry).read())
+          PY
+          chmod +x "$RUNNER_TEMP"/upstream/{mihomo,tailscale,tailscaled}
+          for t in lab traffic recovery upgrade oneclick; do
+            sudo env PATH="$RUNNER_TEMP/upstream:$PATH" GOCACHE="$(go env GOCACHE)" GOPATH="$(go env GOPATH)" CGO_ENABLED=0 bash tests/integration/$t.sh
+          done
+      - run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          govulncheck ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gateway-alpha
+          path: dist/

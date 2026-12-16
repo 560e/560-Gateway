@@ -1,0 +1,15 @@
+reference/
+.local/
+dist/
+node_modules/
+*.db*
+*.key
+*.token
+*.pem
+*.log
+*.tsbuildinfo
+*.tgz
+*.exe
+*.test
+cmd/gateway/ui/
+.local-dev/

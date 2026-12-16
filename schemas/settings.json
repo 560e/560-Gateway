@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "Kind": {
+      "type": "string"
+    },
+    "YAML": {
+      "type": "string"
+    },
+    "Mode": {
+      "type": "string"
+    },
+    "LAN": {
+      "type": "string"
+    },
+    "Password": {
+      "type": "string"
+    },
+    "Interface": {
+      "type": "string"
+    },
+    "CIDR": {
+      "type": "string"
+    },
+    "Failure": {
+      "type": "string"
+    },
+    "Upstream": {
+      "type": "string"
+    },
+    "IPv4": {
+      "type": "boolean"
+    },
+    "DNS": {
+      "type": "boolean"
+    },
+    "NAT": {
+      "type": "boolean"
+    },
+    "Enabled": {
+      "type": "boolean"
+    },
+    "Exit": {
+      "type": "boolean"
+    },
+    "AcceptDNS": {
+      "type": "boolean"
+    },
+    "AcceptRoutes": {
+      "type": "boolean"
+    },
+    "Port": {
+      "type": "integer"
+    },
+    "Devices": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Routes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Router": {
+      "type": "string"
+    },
+    "Domain": {
+      "type": "string"
+    },
+    "TestDomain": {
+      "type": "string"
+    },
+    "Resolver": {
+      "type": "string"
+    },
+    "Listener": {
+      "type": "string"
+    },
+    "Original": {
+      "type": "string"
+    },
+    "Edit": {
+      "type": "string"
+    },
+    "Cache": {
+      "type": "integer"
+    },
+    "Transparent": {
+      "type": "boolean"
+    },
+    "Tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Clients": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "IP": {
+            "type": "string"
+          },
+          "Name": {
+            "type": "string"
+          },
+          "MAC": {
+            "type": "string"
+          },
+          "Policy": {
+            "type": "string"
+          },
+          "Failure": {
+            "type": "string"
+          },
+          "DNS": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "Item": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Name": {
+          "type": "string"
+        },
+        "Type": {
+          "type": "string"
+        },
+        "Server": {
+          "type": "string"
+        },
+        "Username": {
+          "type": "string"
+        },
+        "Password": {
+          "type": "string"
+        },
+        "Cipher": {
+          "type": "string"
+        },
+        "UUID": {
+          "type": "string"
+        },
+        "SNI": {
+          "type": "string"
+        },
+        "Network": {
+          "type": "string"
+        },
+        "Servername": {
+          "type": "string"
+        },
+        "Port": {
+          "type": "integer"
+        },
+        "AlterID": {
+          "type": "integer"
+        },
+        "TLS": {
+          "type": "boolean"
+        },
+        "UDP": {
+          "type": "boolean"
+        },
+        "WS": {
+          "type": "object"
+        },
+        "GRPC": {
+          "type": "object"
+        }
+      }
+    },
+    "ControllerPort": {
+      "type": "integer"
+    },
+    "TProxyPort": {
+      "type": "integer"
+    },
+    "DNSPort": {
+      "type": "integer"
+    },
+    "ProxyDNS": {
+      "type": "string"
+    },
+    "DNSFallback": {
+      "type": "string"
+    },
+    "TailDomain": {
+      "type": "string"
+    },
+    "TailResolver": {
+      "type": "string"
+    },
+    "ReverseCIDR": {
+      "type": "string"
+    },
+    "InternalTest": {
+      "type": "string"
+    },
+    "ViaProxy": {
+      "type": "boolean"
+    },
+    "TransportEdit": {
+      "type": "boolean"
+    }
+  }
+}

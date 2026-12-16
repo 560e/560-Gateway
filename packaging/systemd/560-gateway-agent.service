@@ -1,0 +1,31 @@
+[Unit]
+Description=五六零人工智能网络平台-agent
+After=560-gateway-recovery.service
+Wants=560-gateway-recovery.service
+StartLimitIntervalSec=90
+StartLimitBurst=4
+
+[Service]
+Type=simple
+ReadWritePaths=-/etc/network -/etc/netplan -/etc/systemd/network /var/lib/560-gateway/agent /var/lib/560-gateway/profile /run/560-gateway /var/lib/560-gateway/dns -/proc/sys/net/ipv4/conf -/proc/sys/net/ipv6/conf
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+ExecStart=/usr/lib/560-gateway/gateway-agent
+Restart=on-failure
+RestartSec=5
+UMask=0077
+TimeoutStopSec=8
+TasksMax=96
+Environment=GOMEMLIMIT=128MiB
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=no
+ProtectKernelModules=yes
+PrivateTmp=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=80
+
+[Install]
+WantedBy=multi-user.target

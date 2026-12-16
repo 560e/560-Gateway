@@ -1,0 +1,76 @@
+package core
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestCategoriesAndSmartDNS(t *testing.T) {
+	sites, e := os.ReadFile("../../docs/ai-proxy-sites.txt")
+	if e != nil {
+		t.Fatal(e)
+	}
+	p := Profile{Proxies: []Node{{Type: "vless", Name: "node", UDP: true}}}
+	r, e := cleanPolicy(&RoutePolicy{ProxySites: append(strings.Fields(string(sites)), "192.0.2.0/24"), DirectSites: []string{"#直连", "local.google.com"}}, p)
+	if e != nil || len(siteRules(r.ProxySites)) != len(r.ProxySites)-4 || hasSites([]string{"#标题"}) {
+		t.Fatal(r, e)
+	}
+	m := map[string]any{}
+	if e = smartResolver(m, p, Settings{Routing: r}); e != nil {
+		t.Fatal(e)
+	}
+	policy := m["dns"].(Map)["nameserver-policy"].(Map)
+	for _, name := range []string{"chatgpt.com", "gemini.google.com", "google.com", "googlevideo.com"} {
+		if !strings.HasSuffix(policy["+."+name].([]string)[0], "#node") {
+			t.Fatal(name)
+		}
+	}
+	if policy["+.local.google.com"].([]string)[0] != "223.5.5.5" || policy["+.#chatgpt"] != nil || policy["+.192.0.2.0/24"] != nil {
+		t.Fatal(policy)
+	}
+	if _, e := cleanPolicy(&RoutePolicy{ProxySites: []string{"#"}}, p); e == nil {
+		t.Fatal("empty heading")
+	}
+}
+func TestBrowserResolvesBeforeCN(t *testing.T) {
+	r := browserRules(&RoutePolicy{ProxySites: []string{"#AI", "chatgpt.com"}, DirectSites: []string{"direct.test"}}, "node")
+	if strings.Join(r[len(r)-4:], "|") != "RULE-SET,gw-bypass,DIRECT|RULE-SET,gw-force,node|RULE-SET,gw-cn,DIRECT|MATCH,node" {
+		t.Fatal(r)
+	}
+	if !strings.Contains(strings.Join(r, "|"), "127.0.0.0/8,REJECT") {
+		t.Fatal("loopback exposed")
+	}
+}
+func TestAvoidLoops(t *testing.T) {
+	rules := withoutLoops([]Node{{Server: "203.0.113.8", Port: 443}}, []string{"MATCH,node"})
+	if len(rules) != 2 || rules[0] != "AND,((DST-PORT,443),(IP-CIDR,203.0.113.8/32,no-resolve)),DIRECT" || rules[1] != "MATCH,node" {
+		t.Fatal(rules)
+	}
+}
+func TestIngressModes(t *testing.T) {
+	n := Settings{Enabled: true, Gateway: true, Transparent: true, IPv6: true, DNS: true, SmartDNS: true, WorkMode: "tun", Interface: "eth0"}
+	p := (Settings{}).withIngress(n, Settings{})
+	if !p.SmartDNS || !p.IPv6 || p.WorkMode != "tun" {
+		t.Fatal(p)
+	}
+	n.Enabled = false
+	n.WorkMode = "explicit"
+	p = p.withIngress(n, Settings{})
+	if p.Transparent || p.Gateway || p.SmartDNS || p.IPv6 {
+		t.Fatal(p)
+	}
+	if !ownedRoute(route{Dev: tunName, Dst: "default"}, true) || ownedRoute(route{Dev: tunName, Gateway: "10.0.0.1", Dst: "default"}, true) {
+		t.Fatal("route ownership")
+	}
+	l := Lease{R: Resources{Mark: 1}}
+	n.Failure = "block"
+	v, e := l.v6Chain(n, true, []string{"2001:db8::/64"})
+	if e != nil || !strings.Contains(v, "tproxy ip6") || !strings.Contains(v, "ct direction reply return") {
+		t.Fatal(v, e)
+	}
+	v, e = l.v6Chain(n, false, []string{"2001:db8::/64"})
+	if e != nil || strings.Contains(v, "tproxy") || !strings.Contains(v, "denied drop") {
+		t.Fatal(v, e)
+	}
+}

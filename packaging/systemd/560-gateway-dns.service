@@ -1,0 +1,24 @@
+[Unit]
+Description=五六零人工智能网络平台 DNS
+After=network.target
+StartLimitIntervalSec=90
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=gw560-dns
+Group=gw560-dns
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ExecStartPre=/usr/sbin/dnsmasq --test --conf-file=/var/lib/560-gateway/dns/dnsmasq.conf
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --pid-file= --conf-file=/var/lib/560-gateway/dns/dnsmasq.conf
+Restart=on-failure
+RestartSec=5
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+TasksMax=48
+UMask=0077

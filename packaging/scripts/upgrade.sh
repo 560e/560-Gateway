@@ -1,0 +1,74 @@
+#!/bin/bash
+set -euo pipefail
+old=$(realpath "${1:-.}")
+cd "$(dirname "$0")"
+[ "$#" = 2 ] || { echo "传入旧版 deb 与独立核对的 SHA256"; exit 1; }
+[[ "$2" =~ ^[0-9a-fA-F]{64}$ ]]
+if [ -e /etc/560-gateway/release.pub ];then
+ openssl dgst -sha256 -verify /etc/560-gateway/release.pub -signature "$old.sig" "$old"
+fi
+echo "$2  $old" | sha256sum -c -
+[ "$(dpkg-deb -f "$old" Package)" = 560-gateway ]
+[ "$(dpkg-query -W -f='${Version}' 560-gateway)" = "$(dpkg-deb -f "$old" Version)" ]
+[ "$(id -u)" = 0 ]
+case "$(dpkg-deb -f "$old" Version)" in 1.0.0~alpha1|1.0.0~alpha2|1.0.0~alpha3|1.0.0~alpha4|1.0.0~alpha5|1.0.0~alpha6|1.0.0~alpha7|1.0.0~alpha8|1.0.0~alpha9|1.0.0~alpha10|1.0.0~alpha11|1.0.0~alpha12|1.0.0~alpha13|1.0.0~alpha14|1.0.0~alpha15|1.0.0~alpha16|1.0.0~alpha17|1.0.0~alpha18|1.0.0~alpha19) ;; *) echo '不支持此数据版本回退';exit 1;; esac
+[ "$(dpkg-deb -f "$old" Architecture)" = "$(dpkg --print-architecture)" ]
+command -v curl >/dev/null || { echo '需 curl 检查本机管理入口';exit 1; }
+bash install.sh --verify
+status=$(/usr/bin/560-gateway status)
+if grep -Eq '"status": "(validated|applying|awaiting_confirm|rolling_back|rollback_failed)"' <<< "$status"; then
+ echo '请先完成或撤销当前事务';exit 1
+fi
+umask 077
+install -d -m 0755 /var/backups
+where=$(mktemp -d /var/backups/gw560.XXXXXXXX)
+echo "本机敏感恢复副本 $where"
+cp -- "$old" "$where/previous.deb"
+echo "$2  $where/previous.deb" | sha256sum -c -
+base=/var/lib/560-gateway
+dirs=(web agent)
+for item in profile dns;do if [ -d "$base/$item" ];then dirs+=("$item");fi;done
+for item in "${dirs[@]}"; do [ ! -L "$base/$item" ] || exit 1;done
+units=(560-gateway 560-gateway-agent 560-gateway-recovery)
+restart_previous() {
+ systemctl start 560-gateway-recovery 560-gateway-agent 560-gateway
+}
+check_services() {
+ local name
+ for name in "${units[@]}";do systemctl is-active --quiet "$name" || return 1;done
+ /usr/bin/560-gateway status >/dev/null || return 1
+ [ -s /run/560-gateway/recovery ] || return 1
+ curl --retry 3 --retry-connrefused --noproxy '*' --max-time 4 -fsS http://127.0.0.1:56080/api/v1/setup/status | grep -q '"ok":true'
+}
+check_services || { echo '升级前本机健康检查未通过';exit 1; }
+trap restart_previous EXIT
+systemctl stop 560-gateway
+status=$(/usr/bin/560-gateway status)
+if grep -Eq '"status": "(validated|applying|awaiting_confirm|rolling_back|rollback_failed)"' <<< "$status";then exit 1;fi
+for component in mihomo tailscale;do
+ state=$(systemctl is-active "560-gateway-update@$component.service" || true)
+ case "$state" in active|activating) exit 1;; esac
+done
+systemctl stop 560-gateway-agent 560-gateway-recovery
+tar -C "$base" -czf "$where/state.tgz" "${dirs[@]}"
+tar -C / -czf "$where/settings.tgz" etc/560-gateway
+tar -tzf "$where/state.tgz" >/dev/null
+if GW560_UPGRADE=active bash install.sh --yes && check_services; then
+ trap - EXIT
+ echo '服务与本机管理入口已验证'
+ exit 0
+fi
+echo '升级检查失败，恢复快照及旧版软件包'
+trap - EXIT
+systemctl stop "${units[@]}" || { echo '未完全停止服务，已保留快照';exit 1; }
+failed=$(mktemp -d "$base/.failed.XXXXXXXX")
+echo "失败现场保存在 $failed"
+for item in "${dirs[@]}";do
+ if [ -d "$base/$item" ];then mv -T "$base/$item" "$failed/$item";fi
+done
+tar -C "$base" -xzf "$where/state.tgz"
+dpkg -i "$where/previous.deb"
+restart_previous
+check_services || { echo "回退自检失败，需检查 $where";exit 1; }
+echo '已恢复旧版本及升级前数据'
+exit 1

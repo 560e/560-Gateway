@@ -1,0 +1,9 @@
+build:
+	npm --prefix web ci
+	npm --prefix web run build
+	node packaging/metadata.mjs
+	CGO_ENABLED=0 go test -trimpath ./...
+	bash packaging/build.sh
+test:
+	CGO_ENABLED=0 go test -trimpath ./...
+	go vet ./...

@@ -1,0 +1,19 @@
+[Unit]
+Description=五六零人工智能网络平台 代理配置校验
+
+[Service]
+Type=oneshot
+User=gw560-proxy
+Group=gw560-proxy
+ExecStart=/usr/lib/560-gateway/mihomo -t -d /var/lib/560-gateway/mihomo -f /var/lib/560-gateway/profile/candidate.yaml
+StandardOutput=null
+StandardError=null
+TimeoutStartSec=10
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/560-gateway/mihomo
+CapabilityBoundingSet=
+UMask=0077

@@ -1,0 +1,144 @@
+<div align="center">
+  <img src="web/public/gateway.svg" alt="" width="76" height="76">
+  <h1>560 Gateway · 五六零网关</h1>
+  <p><strong>在一台 Linux 设备上管理异地组网、局域网分流与 DNS。</strong></p>
+  <p>
+    <a href="https://github.com/560e/560-Gateway/actions/workflows/check.yml"><img alt="构建与测试" src="https://github.com/560e/560-Gateway/actions/workflows/check.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/560e/560-Gateway/releases"><img alt="最新发布版本，含预发布" src="https://img.shields.io/github/v/release/560e/560-Gateway?include_prereleases&amp;label=release&amp;color=215FE5"></a>
+    <a href="docs/INSTALL.md"><img alt="Debian 12 和 13" src="https://img.shields.io/badge/Debian-12%20%7C%2013-A81D33"></a>
+    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-087F6A"></a>
+  </p>
+  <p>
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#使用场景">使用场景</a> ·
+    <a href="#硬件与系统">硬件与系统</a> ·
+    <a href="https://github.com/560e/560-Gateway/releases">下载发行包</a> ·
+    <a href="#文档导航">文档导航</a>
+  </p>
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
+  <img src="docs/overview.png" alt="五六零网关运行概览，展示资源占用、接口流量、服务状态与网络接口。截图使用演示数据。" width="100%">
+</picture>
+
+五六零网关适合单网口小主机和 ARM 开发板。你可以先让一台设备经过网关，验证哪些网站走代理、哪些保持直连，再把策略应用到整个局域网。出门后，也可以通过 Mesh 使用家里的网络出口。
+
+> [!IMPORTANT]
+> 当前为 **Alpha 测试版**。请在能通过本地控制台恢复的专用设备上试用。安装完成后，网关不会自动接管流量、更改 DNS 或加入 Mesh。
+
+## 快速开始
+
+### 1. 安装或升级
+
+适用于运行 systemd 的 Debian 12/13 和对应的 Debian 系 Armbian。请先准备 Bash、curl、Python 3 和可用的 APT 软件源。使用 root 时可去掉 `sudo`。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/560e/560-Gateway/main/install.sh -o 560-install.sh &&
+sudo bash 560-install.sh
+```
+
+安装器从 GitHub Releases 选择最新正式版，暂无正式版时选最新 Alpha。安装包通过 SHA-256 校验后才会执行。**再次执行即可升级**，同版本跳过重装。升级会备份配置并短暂重启服务，健康检查失败时尝试回滚。
+
+如需使用自建下载源，请参阅[可选镜像配置](docs/ONLINE.md#可选镜像)。
+
+<details>
+<summary><strong>指定版本、仅检查环境或离线安装</strong></summary>
+
+从 [GitHub Releases](https://github.com/560e/560-Gateway/releases) 选择版本，下载所需文件并对照该版本的 `SHA256SUMS` 校验。
+
+| 文件 | 用途 |
+| --- | --- |
+| `install.sh` | 在线安装或升级，执行 `sudo bash install.sh` |
+| `560-install.run` | 包含全部架构，复制到目标机后执行 `sudo bash 560-install.run` |
+| `*-x86-64.tar.gz` | 仅含 amd64 软件包及维护脚本 |
+| `*-armbian.tar.gz` | 含 armhf、arm64 软件包及维护脚本 |
+
+仅检查时执行 `sudo bash install.sh --check`，仍会下载并校验安装包。完全离线时需预装依赖或准备本地软件源。当前发行包没有独立签名，详见[发布与校验](docs/ONLINE.md)。
+
+</details>
+
+### 2. 打开控制台
+
+**在网关上**读取一次性初始化令牌，有效期为 15 分钟。
+
+```bash
+sudo cat /var/lib/560-gateway/web/setup.token
+```
+
+**在管理电脑上**建立 SSH 隧道。将 `user@GATEWAY_IP` 替换为网关的 SSH 用户名和地址，保持终端打开。
+
+```bash
+ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP
+```
+
+访问 [http://127.0.0.1:56080](http://127.0.0.1:56080)，输入令牌并创建管理员账号。已初始化的设备直接登录即可。
+
+### 3. 验证第一台设备
+
+1. 在 **节点管理** 导入订阅或 `vless://` 链接，测试节点连通性。
+2. 在 **代理总览** 分别添加一个代理站点和直连站点。
+3. 在 **本地网络** 选择「指定设备」，先用一台终端验证访问结果，再决定是否启用「整段接管」。
+
+使用单网口旁路时，请保留主路由的 WAN 默认路由，避免形成转发环路。详见[旁路网关配置](docs/OPERATIONS.md#单网口旁路网关与站点分流)。
+
+## 使用场景
+
+| 你想做什么 | 控制台入口 | 可配置内容 |
+| --- | --- | --- |
+| 从外地访问家中设备 | **异地组网** | 导入 560-Mesh 接入命令，通告子网或出口节点，查看审批状态 |
+| 让不同终端使用不同线路 | **本地网络** | 固定本机 IPv4、指定设备策略、设置代理故障时的处理方式 |
+| 为特定网站选择出口 | **代理总览** | 管理代理与直连列表，用 `#标题` 分类，配置 DNS 分流 |
+| 比较节点与维护订阅 | **节点管理** | 导入链接、测试延迟、维护分组与匹配规则 |
+| 定位网络故障 | **运行概览 · 日志诊断** | 对照接口流量、服务事件与操作记录 |
+| 维护网关 | **服务组件 · 系统设置** | 检查组件更新、管理账号、备份和恢复配置 |
+
+## 硬件与系统
+
+在目标机运行 `dpkg --print-architecture` 查看系统架构。在线安装器会自动选包。
+
+| 系统架构 | 常见设备 | 发行包 |
+| --- | --- | --- |
+| `amd64` | x86-64 小主机、软路由、虚拟机 | x86-64 |
+| `arm64` | 运行 64 位 Armbian 的 ARM 设备 | Armbian |
+| `armhf` | 玩客云等 ARMv7 设备 | Armbian |
+
+玩客云可参考 [Armbian 与轻量模式指南](docs/ONECLOUD.md)。目前已完成架构模拟测试，玩客云实机和完整 IPv6 双栈出口仍待验证。更多信息见[测试报告](docs/TEST_REPORT.md)。
+
+## 文档导航
+
+| 主题 | 资料 |
+| --- | --- |
+| 安装维护 | [安装与卸载](docs/INSTALL.md) · [在线升级与镜像](docs/ONLINE.md) · [备份与恢复](docs/OPERATIONS.md#备份与恢复) |
+| 网络配置 | [Mesh 导入](docs/OPERATIONS.md#从-560-mesh-一键导入) · [网络配置](docs/NETWORKING.md) · [站点分流示例](docs/ai-proxy-sites.txt) |
+| 开发参考 | [系统架构](docs/ARCHITECTURE.md) · [OpenAPI](api/openapi.yaml) · [安全设计](docs/SECURITY.md) · [开发进度](docs/PROGRESS.md) |
+
+<details>
+<summary><strong>从源码构建与本地开发</strong></summary>
+
+项目使用 Go、SQLite 和 React，生产服务由 systemd 管理。构建环境需要 Linux、Go 1.26.12、Node.js 24、npm、Bash、Make 和 dpkg-deb。
+
+```bash
+git clone https://github.com/560e/560-Gateway.git
+cd 560-Gateway
+make build
+```
+
+发行文件位于 `dist/releases/`。只需运行本地控制台时，在项目根目录执行以下命令。
+
+```bash
+npm --prefix web ci
+npm --prefix web run build
+mkdir -p -m 700 .local-dev
+CGO_ENABLED=0 go run ./cmd/gateway serve -data .local-dev
+```
+
+打开 [本地控制台](http://127.0.0.1:56080)，从 `.local-dev/setup.token` 读取初始化令牌。未连接 Agent 时，修改网络的操作不可用。
+
+</details>
+
+## 反馈与许可
+
+提交 [Issue](https://github.com/560e/560-Gateway/issues) 时，请附上网关版本、系统架构、复现步骤和脱敏日志。请勿上传初始化令牌、订阅链接、密钥或完整备份。
+
+[MIT License](LICENSE) · [第三方软件声明](THIRD_PARTY_NOTICES.md) · © 2026 五六零人工智能

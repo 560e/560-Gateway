@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+[ "$1" = configure ] || exit 0
+for u in gw560 gw560-proxy gw560-dns; do
+  if ! id "$u" >/dev/null 2>&1; then
+    adduser --system --group --home /nonexistent --no-create-home --shell /usr/sbin/nologin "$u"
+  fi
+  [ "$(id -u "$u")" != 0 ] && [ "$(id -gn "$u")" = "$u" ] || exit 1
+done
+base=/var/lib/560-gateway
+install -d -m 0755 "$base" /run/560-gateway /etc/560-gateway
+install -d -m 0700 "$base/agent"
+install -d -m 0700 -o gw560 -g gw560 "$base/web"
+install -d -m 0700 -o gw560-proxy -g gw560-proxy "$base/mihomo"
+install -d -m 0750 -g gw560-dns "$base/dns"
+install -d -m 0750 -g gw560-proxy "$base/profile"
+if [ -d /run/systemd/system ]; then
+ systemctl daemon-reload
+ for name in 560-gateway-recovery 560-gateway-agent 560-gateway; do
+   systemctl enable "$name.service"
+   systemctl restart "$name.service"
+ done
+fi
+echo "SSH 隧道连接 127.0.0.1:56080，首次令牌见 $base/web/setup.token"

@@ -1,0 +1,545 @@
+.workspace:is(
+  [data-page="系统设置"],
+  [data-page="服务组件"],
+  [data-page="日志诊断"]
+) {
+  --divider: color-mix(in srgb, var(--edge) 70%, var(--card));
+  --rim: var(--divider);
+  .panel > h2 {
+    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    min-height: 34px;
+  }
+  h2 > svg {
+    color: var(--accent);
+  }
+  h2 > .actions {
+    margin: 0 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  h2 .actions :is(select, button) {
+    width: auto;
+    min-width: 0;
+    font-size: 13px;
+    margin: 0;
+  }
+  h2 .checks {
+    margin: 0;
+  }
+  .records td:first-child svg {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 9px;
+    color: var(--muted);
+  }
+  .log-pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    color: var(--secondary);
+    font-size: 13px;
+    margin: 5px 0 -4px;
+  }
+  .log-pager button.inline-flex {
+    background: none;
+    border: 0;
+    padding: 0 4px;
+    min-height: 28px;
+    box-shadow: none;
+  }
+  .records:is(.audit, .events) {
+    max-height: clamp(178px, calc(50dvh - 200px), 350px);
+    @media (min-width: 951px) and (min-height: 1024px) {
+      max-height: clamp(178px, calc(50dvh - 228px), 350px);
+    }
+  }
+  .records:is(.audit, .events) th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+}
+.workspace[data-page="系统设置"] {
+  .pair {
+    gap: 14px;
+  }
+  .panel {
+    min-width: 0;
+    padding: 16px 20px;
+  }
+  .panel > .line {
+    display: grid;
+    grid-template-columns: 106px 1fr;
+    gap: 8px;
+    align-items: center;
+    min-height: 37px;
+    border: 0;
+  }
+  .panel > .line > strong {
+    text-align: left;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    font-weight: 500;
+  }
+  .line strong button {
+    padding: 3px;
+    color: var(--muted);
+  }
+  .panel .edit-toggle {
+    padding: 5px 10px;
+    border: 1px solid var(--divider);
+    border-radius: 7px;
+  }
+  .panel:has(> .accounts) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .panel:has(> .accounts) > h2 {
+    margin: 0;
+  }
+  .accounts {
+    grid-column: 1/-1;
+    grid-row: 2;
+    grid-template-columns: 1fr;
+    margin: 0;
+  }
+  .accounts .info-card {
+    flex-direction: row;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-height: 60px;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 0;
+    transform: none;
+    background: transparent;
+  }
+  .accounts h3 {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .accounts h3,
+  .accounts .status-badge {
+    align-self: center;
+    margin: 0;
+  }
+  .accounts .actions {
+    margin: 0 0 0 auto;
+  }
+  .user-monogram {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: var(--soft);
+    color: var(--accent);
+    border-radius: 50%;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .panel > details {
+    margin: 0;
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .panel > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    list-style: none;
+    min-height: 38px;
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .panel > details > summary::before {
+    display: none;
+  }
+  summary svg:last-child {
+    margin-left: auto;
+  }
+  details[open] > summary svg:last-child:not(:first-child) {
+    transform: rotate(90deg);
+  }
+  .panel > details > summary:hover {
+    color: var(--accent);
+  }
+  .accounts + details:not([open]) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .accounts + details > summary {
+    padding: 0 12px;
+    min-height: 34px;
+    background: var(--primary);
+    color: white !important;
+    border-radius: 7px;
+    font-size: 13px;
+    justify-content: center;
+    width: fit-content;
+  }
+  .accounts + details + details {
+    border-top: 1px solid var(--divider);
+  }
+  .panel:has(> .accounts):not(:has(.accounts li:nth-child(2), details[open]))
+    > details:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .accounts:not(:has(li:nth-child(2))) {
+    grid-column: 1;
+  }
+  .pair > .panel:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-content: start;
+  }
+  .pair > .panel:last-child > h2 {
+    grid-column: 1/-1;
+  }
+  .pair > .panel:last-child > details:not([open]) {
+    grid-column: auto;
+  }
+  .pair > .panel:last-child > details > summary {
+    background: var(--surface);
+    padding: 0 12px;
+    min-height: 42px;
+    border-radius: 7px;
+  }
+}
+@media (max-width: 1150px) {
+  .workspace[data-page="系统设置"]
+    .panel:has(> .accounts)
+    > details:last-child {
+    grid-column: 1/-1 !important;
+    grid-row: auto !important;
+    justify-self: stretch !important;
+  }
+  .workspace[data-page="系统设置"] .accounts:not(:has(li:nth-child(2))) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 650px) {
+  .workspace[data-page="系统设置"] .panel {
+    padding: 12px;
+  }
+  .workspace[data-page="系统设置"] .panel > .line {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .workspace[data-page="系统设置"] .panel:has(> .accounts) {
+    display: block;
+  }
+  .workspace[data-page="系统设置"] .accounts + details > summary {
+    margin-bottom: 8px;
+  }
+  .workspace[data-page="系统设置"] .pair > .panel:last-child {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .workspace:is([data-page="日志诊断"], [data-page="服务组件"]) h2 > .actions {
+    width: 100%;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+
+.mode-choice {
+  display: flex;
+  gap: 3px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 3px;
+}
+.mode-choice button {
+  padding: 5px 12px;
+  color: var(--secondary);
+  font-weight: 500;
+  border-radius: 6px;
+}
+.mode-choice button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 4px #102a501c;
+  font-weight: 650;
+}
+.workspace[data-page="本地网络"] .clients select {
+  min-width: 116px;
+  width: auto;
+  font-size: 13px;
+}
+.workspace[data-page="本地网络"] .lan-mode-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.service-tools,
+.service-tools h2,
+.service-identity,
+.service-status,
+.service-status .actions,
+.service-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.service-tools {
+  margin-bottom: 14px;
+  justify-content: flex-end;
+}
+.service-tools h2 {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 650;
+}
+.service-tools .checks {
+  margin: 0;
+}
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.service-tile {
+  width: 100%;
+  margin: 0;
+  --tint: var(--accent);
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--tint) 4%, transparent),
+      transparent 65%
+    ),
+    var(--card);
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #132c5206;
+  padding: 20px 20px 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.service-tile[data-service="tailscale"] {
+  --tint: #4673da;
+}
+.service-tile[data-service="mihomo"] {
+  --tint: #0284c7;
+}
+.service-tile[data-service="dns"] {
+  --tint: #cb741c;
+}
+.service-tile[data-service="agent"] {
+  --tint: #4862c7;
+}
+.service-tile[data-service="recovery"] {
+  --tint: #2377a8;
+}
+.service-identity {
+  gap: 14px;
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.service-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: color-mix(in srgb, var(--tint) 78%, var(--ink));
+  background: color-mix(in srgb, var(--tint) 11%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--tint) 12%, transparent);
+}
+.service-identity h3 {
+  font-size: 17px;
+  font-weight: 650;
+  margin: 0;
+  line-height: 1.45;
+}
+.service-version {
+  font-size: 13px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+}
+.service-status {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider);
+  justify-content: space-between;
+  min-height: 43px;
+}
+.service-status .actions button.inline-flex {
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 5px;
+  color: var(--accent);
+  gap: 2px;
+}
+.service-status .actions button:hover {
+  background: var(--surface);
+}
+@media (max-width: 1160px) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .service-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .service-tools h2 {
+    display: none;
+  }
+  .service-tools {
+    justify-content: space-between;
+  }
+  .service-tile {
+    padding: 14px 16px 8px;
+  }
+  .service-status {
+    margin-top: 10px;
+    padding-top: 6px;
+    min-height: 38px;
+  }
+}
+@media (max-width: 650px) {
+  .mode-choice button {
+    padding: 4px 6px;
+  }
+  .lan-tools {
+    gap: 4px;
+  }
+  .workspace[data-page="本地网络"] .lan-tools .inline-flex {
+    padding-inline: 7px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .workspace[data-page="日志诊断"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--panel-gap);
+    > .panel {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+    }
+    .records:is(.audit, .events) {
+      max-height: max(260px, calc(100dvh - 280px));
+      overscroll-behavior: contain;
+      @media (min-height: 1024px) {
+        max-height: calc(100dvh - 350px);
+      }
+    }
+    .records :is(th, td) {
+      padding-inline: clamp(7px, 0.7vw, 13px);
+    }
+    .records td:not(:last-child) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .records td:first-child {
+      min-width: 96px;
+      overflow-wrap: normal;
+    }
+    .log-pager {
+      margin-top: auto;
+      padding-top: 5px;
+    }
+  }
+}
+.service-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+.service-update small {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.update-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  padding: 6px 0 6px 4px;
+  cursor: pointer;
+}
+.update-toggle span {
+  background: var(--muted);
+  width: 32px;
+  height: 18px;
+  border-radius: 12px;
+  padding: 3px;
+}
+.update-toggle span::after {
+  content: "";
+  display: block;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.update-toggle[aria-checked="true"] span {
+  background: var(--primary);
+}
+.update-toggle[aria-checked="true"] span::after {
+  transform: translateX(14px);
+}
+.service-tile:has(.service-update) .service-status {
+  margin-top: 12px;
+}
+.service-tile .service-identity {
+  margin-bottom: auto;
+}
+.service-status .actions button.install-now.inline-flex {
+  padding: 0 9px;
+  background: var(--primary);
+  color: white;
+}
+.service-status .actions button.install-now:disabled {
+  background: var(--surface);
+  color: var(--secondary);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.service-status .actions button.install-now:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, black);
+}

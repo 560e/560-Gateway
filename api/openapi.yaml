@@ -1,0 +1,2160 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "五六零人工智能网络平台",
+  "version": "1.0.0-alpha.15",
+  "description": "写入须携带同源 Origin、JSON 请求体，登录后另加 X-CSRF-Token。响应含 ok、request_id 和 data 或 error。"
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "paths": {
+  "/setup/status": {
+   "get": {
+    "summary": "初始化状态",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "返回 initialized、公开的 site 设置与出厂 defaults，不含管理凭据。"
+   }
+  },
+  "/setup/initialize": {
+   "post": {
+    "summary": "创建管理员",
+    "security": [],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/auth/login": {
+   "post": {
+    "summary": "登录",
+    "security": [],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/auth/logout": {
+   "post": {
+    "summary": "结束会话",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/auth/me": {
+   "get": {
+    "summary": "当前会话",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/users": {
+   "post": {
+    "summary": "新增只读账户",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "get": {
+    "summary": "账户列表",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "put": {
+    "summary": "启用或禁用只读账号",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "delete": {
+    "summary": "删除只读账号",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/status": {
+   "get": {
+    "summary": "系统资源",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/hardware": {
+   "get": {
+    "summary": "设备、系统、内核能力和建议代理模式",
+    "security": [{"cookie": []}],
+    "responses": {"200": {"description": "device、tun、tproxy、routing 和 suggest"}}
+   }
+  },
+  "/system/address": {
+   "get": {
+    "summary": "本机 IPv4、网卡、网关、地址来源及只读原因",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/interfaces": {
+   "get": {
+    "summary": "接口和邻居",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/resolvers": {
+   "get": {
+    "summary": "查询网关系统 DNS 来源及最近一次检测",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "data 含 Source、Checked（Unix 秒）和 Servers，每项含 Address、OK、Millis。"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "post": {
+    "summary": "管理员重新检测网关系统 DNS",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "data 含 Source、Checked（Unix 秒）和 Servers，每项含 Address、OK、Millis。"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "example": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/mesh/status": {
+   "get": {
+    "summary": "组网状态",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/mesh/peers": {
+   "get": {
+    "summary": "组网节点",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/mesh/connect": {
+   "post": {
+    "summary": "认证",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "沿用密钥需传 UseSavedKey=true 和 Profile.Revision，Server 必须与保存的控制面一致。"
+   }
+  },
+  "/mesh/disconnect": {
+   "post": {
+    "summary": "断开",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/mesh/logout": {
+   "post": {
+    "summary": "注销",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/mesh/settings": {
+   "put": {
+    "summary": "预览组网",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/mesh/diagnostics": {
+   "post": {
+    "summary": "诊断",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/status": {
+   "get": {
+    "summary": "控制器版本",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/groups": {
+   "get": {
+    "summary": "节点分组",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/traffic": {
+   "get": {
+    "summary": "聚合统计",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/settings": {
+   "put": {
+    "summary": "预览代理",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/groups/{id}/selection": {
+   "put": {
+    "summary": "切换分组",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/nodes/{id}/test": {
+   "post": {
+    "summary": "测试延迟",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions": {
+   "get": {
+    "summary": "订阅列表",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "post": {
+    "summary": "添加订阅",
+    "description": "URL 可为授权的订阅地址，或每行一条的 vless:// 链接。本地链接不允许定时拉取和特殊来源授权。远程响应可为 YAML、VLESS 文本或 Base64 编码的 VLESS 列表。",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions/{id}": {
+   "put": {
+    "summary": "编辑订阅",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "delete": {
+    "summary": "删除订阅",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions/{id}/refresh": {
+   "post": {
+    "summary": "拉取并预览",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions/{id}/cached": {
+   "post": {
+    "summary": "预览缓存",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/network/policies": {
+   "get": {
+    "summary": "已确认代理及授权",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "put": {
+    "summary": "预览网络配置变更",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/network/dns": {
+   "get": {
+    "summary": "当前事务，DNS未启用",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "put": {
+    "summary": "预览网络配置变更",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/changes/{id}": {
+   "get": {
+    "summary": "查询事务或current",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/changes/plan": {
+   "post": {
+    "description": "Settings.Kind 为 performance 时 Mode 取 auto、light 或 standard。Settings.Kind 为 address 时传入 Interface、Original（当前 IPv4）和 LAN（同网段固定 IPv4），应用后从新入口确认写入。Settings.Kind 为 meshproxy 时，Enabled 控制 Mesh 出口联动，Mode 取 smart 或 global，ViaNode 为启用 UDP 的 VLESS 节点名，Devices 为已知 Mesh IPv4 地址数组，DNS 控制公网解析联动，Failure 取 direct 或 block。changes/current 的 link 返回当前状态和字节计数。",
+    "summary": "生成计划",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/changes/{id}/apply": {
+   "post": {
+    "summary": "应用",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/changes/{id}/confirm": {
+   "post": {
+    "summary": "确认",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     },
+     "428": {
+      "description": "需要从应用后建立的新管理连接确认，旧连接将关闭"
+     }
+    }
+   }
+  },
+  "/changes/{id}/rollback": {
+   "post": {
+    "summary": "撤销",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/components": {
+   "get": {
+    "summary": "本机版本",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/backups": {
+   "post": {
+    "summary": "导出本机备份，可选择独立口令加密",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/restore/plan": {
+   "post": {
+    "summary": "恢复预览",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/logs": {
+   "get": {
+    "summary": "近期审计",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "offset",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "action",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/diagnostics/export": {
+   "post": {
+    "summary": "导出诊断",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/auth/password": {
+   "put": {
+    "summary": "修改密码并撤销会话",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/auth/sessions": {
+   "get": {
+    "summary": "查看活动会话",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "delete": {
+    "summary": "撤销另一个会话",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/access": {
+   "get": {
+    "summary": "HTTPS附加入口状态",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "put": {
+    "summary": "校验并启用HTTPS入口",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "delete": {
+    "summary": "关闭附加入口",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/safe-mode": {
+   "post": {
+    "summary": "进入安全模式",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/changes/current": {
+   "get": {
+    "summary": "当前事务和配置",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/download": {
+   "post": {
+    "summary": "通过当前代理出口下载 2 MB，返回 Mbps、Bytes、FirstMS 和 TotalMS，每分钟最多 4 次",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/proxy/batch": {
+   "post": {
+    "summary": "批量延迟测试（Settings.Devices 指定 1–20 个节点，Async 为 true 创建任务，否则直接返回按延迟排序的 Name、Delay、FirstMS、SecondMS 数组，Delay 取两次请求中的较小正值，单位毫秒，0 表示失败）",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions/{id}/previous": {
+   "post": {
+    "summary": "预览上一版缓存",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/events": {
+   "get": {
+    "summary": "实时系统指标",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/jobs/{id}": {
+   "get": {
+    "summary": "后台任务结果",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/components/{name}/update": {
+   "post": {
+    "summary": "以锁定版本维护组件",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/components/{name}/restart": {
+   "post": {
+    "summary": "重启受管服务",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/logs/services": {
+   "get": {
+    "summary": "脱敏服务事件",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/preflight": {
+   "get": {
+    "summary": "只读检查本机能力、防火墙与策略路由",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/subscriptions/{id}/test": {
+   "post": {
+    "summary": "测试订阅和已授权的 provider，不覆盖缓存",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/components/check": {
+   "post": {
+    "summary": "检查两个上游的公开稳定版本，返回异步任务",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   }
+  },
+  "/system/site": {
+   "get": {
+    "summary": "读取站点常规设置",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    }
+   },
+   "put": {
+    "summary": "保存站点常规设置，仅管理员",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "提交 Site 对象。须使用上次读取的 revision。公开文字在登录前可见。"
+   }
+  },
+  "/mesh/profile": {
+   "get": {
+    "summary": "读取组网配置",
+    "security": [
+     {
+      "cookie": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "管理员可读，返回 Profile 的字段。HasKey 表示已保存密钥，响应不含密钥。"
+   },
+   "put": {
+    "summary": "保存组网配置",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "仅保存配置，提交 Profile 和可选 Key。更新须提交上次读取的 Revision。留空 Key 时仅 UseSavedKey=true 且控制面不变才保留原密钥。"
+   },
+   "delete": {
+    "summary": "删除组网配置",
+    "security": [
+     {
+      "cookie": [],
+      "csrf": []
+     }
+    ],
+    "requestBody": {
+     "$ref": "#/components/requestBodies/Input"
+    },
+    "responses": {
+     "200": {
+      "description": "成功"
+     },
+     "default": {
+      "description": "错误"
+     }
+    },
+    "description": "提交 Profile.Revision，不修改运行中的组网。"
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "cookie": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "gw560"
+   },
+   "csrf": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-CSRF-Token"
+   }
+  },
+  "requestBodies": {
+   "Input": {
+    "required": true,
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "Username": {
+         "type": "string"
+        },
+        "Password": {
+         "type": "string"
+        },
+        "Token": {
+         "type": "string"
+        },
+        "Name": {
+         "type": "string"
+        },
+        "URL": {
+         "type": "string"
+        },
+        "Checksum": {
+         "type": "string"
+        },
+        "Key": {
+         "type": "string",
+         "writeOnly": true
+        },
+        "Server": {
+         "type": "string"
+        },
+        "Hostname": {
+         "type": "string"
+        },
+        "Peer": {
+         "type": "string"
+        },
+        "Node": {
+         "type": "string"
+        },
+        "ID": {
+         "type": "string"
+        },
+        "Digest": {
+         "type": "string"
+        },
+        "Confirm": {
+         "type": "string"
+        },
+        "Op": {
+         "type": "string"
+        },
+        "Force": {
+         "type": "boolean"
+        },
+        "Daily": {
+         "type": "boolean"
+        },
+        "expected_revision": {
+         "type": "integer"
+        },
+        "Settings": {
+         "$schema": "https://json-schema.org/draft/2020-12/schema",
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "Kind": {
+           "type": "string"
+          },
+          "YAML": {
+           "type": "string"
+          },
+          "Mode": {
+           "type": "string"
+          },
+          "LAN": {
+           "type": "string"
+          },
+          "Password": {
+           "type": "string"
+          },
+          "Interface": {
+           "type": "string"
+          },
+          "CIDR": {
+           "type": "string"
+          },
+          "Failure": {
+           "type": "string"
+          },
+          "Upstream": {
+           "type": "string"
+          },
+          "IPv4": {
+           "type": "boolean"
+          },
+          "DNS": {
+           "type": "boolean"
+          },
+          "NAT": {
+           "type": "boolean"
+          },
+          "Enabled": {
+           "type": "boolean"
+          },
+          "Exit": {
+           "type": "boolean"
+          },
+          "AcceptDNS": {
+           "type": "boolean"
+          },
+          "AcceptRoutes": {
+           "type": "boolean"
+          },
+          "Port": {
+           "type": "integer"
+          },
+          "Devices": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "Routes": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "Router": {
+           "type": "string"
+          },
+          "Domain": {
+           "type": "string"
+          },
+          "TestDomain": {
+           "type": "string"
+          },
+          "Resolver": {
+           "type": "string"
+          },
+          "Listener": {
+           "type": "string"
+          },
+          "Original": {
+           "type": "string"
+          },
+          "Edit": {
+           "type": "string"
+          },
+          "Cache": {
+           "type": "integer"
+          },
+          "Transparent": {
+           "type": "boolean"
+          },
+          "Tags": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "Rules": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "Clients": {
+           "type": "array",
+           "maxItems": 128,
+           "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "IP": {
+              "type": "string"
+             },
+             "Name": {
+              "type": "string"
+             },
+             "MAC": {
+              "type": "string"
+             },
+             "Policy": {
+              "type": "string"
+             },
+             "Failure": {
+              "type": "string"
+             },
+             "DNS": {
+              "type": "boolean"
+             }
+            }
+           }
+          },
+          "Item": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "Name": {
+             "type": "string"
+            },
+            "Type": {
+             "type": "string"
+            },
+            "Server": {
+             "type": "string"
+            },
+            "Username": {
+             "type": "string"
+            },
+            "Password": {
+             "type": "string"
+            },
+            "Cipher": {
+             "type": "string"
+            },
+            "UUID": {
+             "type": "string"
+            },
+            "SNI": {
+             "type": "string"
+            },
+            "Network": {
+             "type": "string"
+            },
+            "Servername": {
+             "type": "string"
+            },
+            "Port": {
+             "type": "integer"
+            },
+            "AlterID": {
+             "type": "integer"
+            },
+            "TLS": {
+             "type": "boolean"
+            },
+            "UDP": {
+             "type": "boolean"
+            },
+            "WS": {
+             "type": "object"
+            },
+            "GRPC": {
+             "type": "object"
+            }
+           }
+          },
+          "ControllerPort": {
+           "type": "integer"
+          },
+          "TProxyPort": {
+           "type": "integer"
+          },
+          "DNSPort": {
+           "type": "integer"
+          },
+          "ProxyDNS": {
+           "type": "string"
+          },
+          "DNSFallback": {
+           "type": "string"
+          },
+          "TailDomain": {
+           "type": "string"
+          },
+          "TailResolver": {
+           "type": "string"
+          },
+          "ReverseCIDR": {
+           "type": "string"
+          },
+          "InternalTest": {
+           "type": "string"
+          },
+          "WorkMode": {"type":"string","enum":["","tproxy","tun","explicit"]},
+          "IPv6": {"type":"boolean"},
+          "SmartDNS": {"type":"boolean"},
+          "ViaProxy": {
+           "type": "boolean"
+          },
+          "TransportEdit": {
+           "type": "boolean"
+          },
+          "Gateway": {
+           "type": "boolean",
+           "description": "仅 network。接管经本机转发的直连 LAN IPv4 网段，需 NAT、IPv4、Failure、Router。"
+          },
+          "Routing": {
+           "type": "object",
+           "additionalProperties": false,
+           "description": "使用 Kind=proxy、Edit=routing 单独更新。",
+           "properties": {
+            "Strategy": {
+             "enum": [
+              "fixed",
+              "fallback",
+              "url-test"
+             ]
+            },
+            "Primary": {
+             "type": "string"
+            },
+            "ProxySites": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "maxLength": 512
+             },
+             "maxItems": 2176, "description": "两表共 2048 个目标及 128 个 #标题"
+            },
+            "DirectSites": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "maxLength": 512
+             },
+             "maxItems": 2176, "description": "两表共 2048 个目标及 128 个 #标题"
+            },
+            "Assignments": {
+             "type": "array",
+             "maxItems": 128,
+             "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+               "IP",
+               "Mode"
+              ],
+              "properties": {
+               "IP": {
+                "type": "string",
+                "format": "ipv4"
+               },
+               "Mode": {
+                "enum": [
+                 "direct",
+                 "smart",
+                 "global"
+                ]
+               },
+               "Node": {
+                "type": "string"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        },
+        "Backup": {
+         "type": "object"
+        },
+        "Current": {
+         "type": "string"
+        },
+        "Passphrase": {
+         "type": "string"
+        },
+        "Section": {
+         "type": "string"
+        },
+        "Interval": {
+         "type": "integer"
+        },
+        "Disabled": {
+         "type": "boolean"
+        },
+        "Encrypted": {
+         "type": "boolean"
+        },
+        "Async": {
+         "type": "boolean"
+        },
+        "Access": {
+         "description": "CIDR 支持 1 到 16 个与监听地址同地址族的可信来源网段，使用英文逗号分隔。",
+         "type": "object"
+        },
+        "Archive": {
+         "type": "object"
+        },
+        "Timeout": {
+         "type": "integer",
+         "minimum": 60,
+         "maximum": 600,
+         "default": 120
+        },
+        "RequireSSH": {
+         "type": "boolean"
+        },
+        "Scope": {
+         "type": "string",
+         "description": "授权的私有 IPv4 网段 /24 至 /32"
+        },
+        "PlainHTTP": {
+         "type": "boolean",
+         "description": "特殊来源需同时提供 Confirm 为 authorize-source"
+        },
+        "Site": {
+         "$ref": "#/components/schemas/Site"
+        },
+        "Profile": {
+         "$ref": "#/components/schemas/MeshProfile"
+        },
+        "UseSavedKey": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Site": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "headline",
+     "copyright",
+     "color",
+     "revision"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 32,
+      "minLength": 1
+     },
+     "headline": {
+      "type": "string",
+      "maxLength": 48,
+      "minLength": 1
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "loginHint": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "copyright": {
+      "type": "string",
+      "maxLength": 96,
+      "minLength": 1
+     },
+     "filing": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "color": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+   },
+   "MeshProfile": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "Server": {
+      "type": "string"
+     },
+     "Revision": {
+      "type": "string"
+     },
+     "Hostname": {
+      "type": "string"
+     },
+     "Tags": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+       "type": "string"
+      }
+     },
+     "Force": {
+      "type": "boolean"
+     },
+     "HasKey": {
+      "type": "boolean",
+      "readOnly": true
+     },
+     "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "Routes": {
+        "type": "array",
+        "maxItems": 16,
+        "items": {
+         "type": "string"
+        }
+       },
+       "Exit": {
+        "type": "boolean"
+       },
+       "AcceptDNS": {
+        "type": "boolean"
+       },
+       "AcceptRoutes": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

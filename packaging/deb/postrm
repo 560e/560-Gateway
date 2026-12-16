@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+if [ "$1" = purge ]; then
+ rm -rf -- /var/lib/560-gateway /etc/560-gateway
+fi
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+ rm -f /usr/lib/560-gateway/mihomo /usr/lib/560-gateway/mihomo.previous /usr/lib/560-gateway/mihomo.new /run/560-gateway/control.sock /run/560-gateway/recovery
+ [ ! -d /run/systemd/system ] || systemctl daemon-reload
+ echo '已保留第三方服务。请检查客户端网关与 DNS。'
+fi
