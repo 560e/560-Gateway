@@ -115,7 +115,7 @@ func TestManagementSources(t *testing.T) {
 			t.Fatal("rejected management host")
 		}
 	}
-	for _, host := range []string{"192.168.5.21", "100.64.0.10", "8.8.8.8"} {
+	for _, host := range []string{"192.168.5.21", "100.99.42.17", "8.8.8.8"} {
 		if sourceAllowed(ip(host), sources) {
 			t.Fatal("unexpected access")
 		}
@@ -156,6 +156,19 @@ func TestLocalAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.access("DELETE", Access{})
+	for _, bad := range []string{"100.64.0.0/10", "192.168.0.0/16", "8.8.8.8", "10.1.0.2/32,10.1.0.3/32"} {
+		if _, err = s.addManagementHost(Access{Address: a.Address, CIDR: bad}); err == nil {
+			t.Fatal("accepted", bad)
+		}
+	}
+	for _, host := range []string{"100.99.42.17", "100.99.42.17/32"} {
+		if _, err = s.addManagementHost(Access{Address: a.Address, CIDR: host}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.extra.CIDR != a.CIDR+",100.99.42.17/32" || !strings.Contains(read(s.dir+"/access.json"), s.extra.CIDR) {
+		t.Fatal("management host not persisted")
+	}
 	file, err := os.Stat(s.dir + "/access.json")
 	if err != nil || file.Mode().Perm() != 0600 {
 		t.Fatal("TLS file permissions")

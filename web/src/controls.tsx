@@ -1050,7 +1050,7 @@ export function Preflight({ read }: { read: (path: string) => Promise<any> }) {
                     ) : (
                       <>
                         <Badge tone={r.required ? "danger" : "warning"}>
-                          {r.required ? "旁路受限" : "可选"}
+                          {r.required ? "旁路受限" : r.live ? "未通过" : "可选"}
                         </Badge>{" "}
                         {r.note}
                       </>
@@ -1256,7 +1256,13 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             工作模式
             <select
               value={workMode}
-              onChange={(e) => chooseMode(e.target.value)}
+              onChange={(e) => {
+                chooseMode(e.target.value);
+                if (gateway && plain && e.target.value !== "explicit" && !dnsOn) {
+                  enableDNS(true);
+                  setSmartDNS(true);
+                }
+              }}
             >
               <option value="tproxy">TProxy{preferred==="tproxy" ? "（推荐）" : ""}</option>
               <option value="tun" disabled={!gateway}>
@@ -1277,7 +1283,13 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
               label="启用网关"
               name="Enabled"
               checked={enableOnSave}
-              onChange={e => setEnabledDraft(e.target.checked)}
+              onChange={e => {
+                setEnabledDraft(e.target.checked);
+                if (e.target.checked && gateway && !dnsOn) {
+                  enableDNS(true);
+                  setSmartDNS(true);
+                }
+              }}
             />
           </div>
           {!gateway && (
@@ -1458,7 +1470,12 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                     if (gateway === all) return;
                     setGateway(all);
                     setEnabledDraft(undefined);
-                    if (plain || (!all && workMode === "tun")) chooseMode("tproxy");
+                    if (all && !dnsOn) {
+                      enableDNS(true);
+                      setSmartDNS(true);
+                    }
+                    if (all && suggested === "tun") chooseMode("tun");
+                    else if (plain || (!all && workMode === "tun")) chooseMode("tproxy");
                   }}
                 >
                   {all ? "整段接管" : "指定设备"}
@@ -2496,7 +2513,24 @@ function System({ data, run, admin }: Props) {
               ))}
             </Line>
           )}
-          <div hidden={!accessOpen}>
+          {accessOpen && location.protocol === "https:" && data.access?.active && (
+            <form onSubmit={submit(async (v, f) => {
+              if (await run("system/access", { Access: { Address: data.access.Address, CIDR: v.CIDR } }, "PUT")) {
+                f.reset();
+                setAccessOpen(false);
+              }
+            })}>
+              <p>添加同一台设备的另一条连接地址，切换局域网和异地组网时仍可登录。已有来源会保留。</p>
+              {field("新增允许访问的 IP", "CIDR", undefined, "text", true, "例如 100.64.0.9")}
+              <div className="edit-footer">
+                <div className="edit-actions">
+                  <B type="button" variant="outline" onClick={() => setAccessOpen(false)}>取消</B>
+                  <B>保存并生效</B>
+                </div>
+              </div>
+            </form>
+          )}
+          <div hidden={!accessOpen || location.protocol === "https:"}>
             <p>请从本机回环入口配置，证书须包含监听 IP</p>
             <form
               onSubmit={submit(async (v, f) => {

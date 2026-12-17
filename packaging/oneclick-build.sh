@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-version=1.0.0-alpha.20
-deb_version=1.0.0~alpha20
+version=1.0.0-alpha.21
+deb_version=1.0.0~alpha21
 dir=dist/releases
 x="560-gateway-$version-x86-64.tar.gz"
 a="560-gateway-$version-armbian.tar.gz"

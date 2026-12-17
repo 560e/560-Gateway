@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
@@ -88,7 +89,7 @@ func tproxyProbe() bool {
 	probe := "table inet probe" + Token()[:10] + " {\nchain test { type filter hook prerouting priority mangle; policy accept;\n ct state new meta l4proto { tcp, udp } tproxy ip to 127.0.0.1:7893 accept\n}\n}\n"
 	return pipeline("nft", probe, "-c", "-f", "-") == nil
 }
-func preflight() Map {
+func preflight(n Settings) Map {
 	checks := []Map{}
 	blocked := false
 	add := func(name string, ok bool, note string, required bool) {
@@ -105,12 +106,13 @@ func preflight() Map {
 		add(spec.bin, e == nil, "未安装或不可执行", spec.need)
 	}
 	add("TUN", exists("/dev/net/tun"), "缺少内核组网设备", false)
-	add("IP_TRANSPARENT", socketCapability(), "缺少透明套接字能力", true)
+	needTProxy := n.WorkMode != "tun" || n.IPv6
+	add("IP_TRANSPARENT", socketCapability(), "缺少透明套接字能力", needTProxy)
 	_, e := ipJSON("rule", "show")
 	add("IPv4 策略路由", e == nil, "无法读取策略路由", true)
 	r, err := ipJSON("route", "show", "default", "table", "main")
 	add("默认路由", err == nil && len(r) > 0, "未检测到主路由表的 IPv4 出口", false)
-	add("TPROXY 与连接跟踪", tproxyProbe(), "缺少 nftables 表达式或内核模块", true)
+	add("TPROXY 与连接跟踪", tproxyProbe(), "缺少 nftables 表达式或内核模块", needTProxy)
 	err = conflictCheck()
 	if err == nil {
 		l, le := loadLease()
@@ -149,6 +151,21 @@ func preflight() Map {
 	}
 	if readTrim("/proc/net/ip_tables_names") != "" {
 		other = append(other, "检测到旧版 iptables 表")
+	}
+	if n.Enabled && n.Gateway {
+		live := func(name string, ok bool, note string) {
+			add(name, ok, note, false)
+			checks[len(checks)-1]["live"] = true
+		}
+		live("局域网 DNS 解析", n.DNS && probeDNS(n) == nil, "请启用局域网 DNS 并检查上游解析")
+		if n.SmartDNS && n.DNS && n.Transparent {
+			c := httpViaProxy(&url.URL{Scheme: "http", Host: "127.56.255.254:17894"}, 6*time.Second)
+			resp, err := c.Get(delayURL)
+			live("分流入口 · Google 204", err == nil && resp.StatusCode == 204, "请检查节点和分流规则")
+			if resp != nil {
+				resp.Body.Close()
+			}
+		}
 	}
 	if blocked {
 		other = append(other, "透明旁路暂不可用，可独立检查组网和显式代理")

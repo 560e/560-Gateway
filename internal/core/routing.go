@@ -349,7 +349,14 @@ func addRouting(m map[string]any, p Profile, s Settings, listeners []Map) error 
 			}
 		}
 	}
-	m["rules"] = append(first, p.Rules...)
+	// Classify domestic destinations before the default node, keeping
+	// explicit subscription rules and user overrides ahead of the fallback.
+	if s.Gateway && s.SmartDNS && s.Transparent && len(p.Rules) > 0 && p.Rules[len(p.Rules)-1] == "MATCH,"+dest {
+		first = append(first, p.Rules[:len(p.Rules)-1]...)
+		m["rules"] = append(first, "RULE-SET,gw-cn,DIRECT", "MATCH,"+dest)
+	} else {
+		m["rules"] = append(first, p.Rules...)
+	}
 	subs := Map{}
 	for _, l := range listeners {
 		name := l["name"].(string)

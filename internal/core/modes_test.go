@@ -33,6 +33,23 @@ func TestCategoriesAndSmartDNS(t *testing.T) {
 		t.Fatal("empty heading")
 	}
 }
+func TestSmartGatewayKeepsOverridesBeforeCN(t *testing.T) {
+	p := Profile{Proxies: []Node{{Type: "vless", Name: "node", UDP: true}}, Rules: []string{"DOMAIN,example.org,node", "MATCH,node"}}
+	for _, smart := range []bool{false, true} {
+		s := Settings{Mode: "rule", Gateway: true, Transparent: true, SmartDNS: smart}
+		m := map[string]any{}
+		if err := addRouting(m, p, s, []Map{{"name": "gateway-transparent"}}); err != nil {
+			t.Fatal(err)
+		}
+		want := "DOMAIN,example.org,node|MATCH,node"
+		if smart {
+			want = "DOMAIN,example.org,node|RULE-SET,gw-cn,DIRECT|MATCH,node"
+		}
+		if got := strings.Join(m["rules"].([]string), "|"); got != want {
+			t.Fatal(got)
+		}
+	}
+}
 func TestBrowserResolvesBeforeCN(t *testing.T) {
 	r := browserRules(&RoutePolicy{ProxySites: []string{"#AI", "chatgpt.com"}, DirectSites: []string{"direct.test"}}, "node")
 	if strings.Join(r[len(r)-4:], "|") != "RULE-SET,gw-bypass,DIRECT|RULE-SET,gw-force,node|RULE-SET,gw-cn,DIRECT|MATCH,node" {

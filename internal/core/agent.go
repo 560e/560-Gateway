@@ -399,6 +399,17 @@ func locked(fn func(*Journal) (any, error)) (any, error) {
 	return fn(&j)
 }
 func dispatch(q Request) (any, error) {
+	if q.Op == "system/preflight" {
+		var n Settings
+		_, err := locked(func(j *Journal) (any, error) {
+			n = j.Network
+			return nil, nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		return preflight(n), nil
+	}
 	if q.Op == "system/safe-mode" && q.Confirm == "safe-mode" {
 		return true, Recover(false, true)
 	}
@@ -484,8 +495,6 @@ func dispatch(q Request) (any, error) {
 				s = j.Change.After
 			}
 			return proxyAPI(q, s, j.Secret)
-		case "system/preflight":
-			return preflight(), nil
 		case "components":
 			return versions(), nil
 		case "component/restart", "component/update":

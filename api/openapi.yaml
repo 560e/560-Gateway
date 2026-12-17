@@ -1181,7 +1181,7 @@
     }
    },
    "put": {
-    "summary": "校验并启用HTTPS入口",
+    "summary": "从回环入口配置 HTTPS，或从现有 HTTPS 入口添加单个可信来源 IP",
     "security": [
      {
       "cookie": [],

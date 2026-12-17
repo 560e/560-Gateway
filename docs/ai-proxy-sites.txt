@@ -1,4 +1,5 @@
 #chatgpt
+chat.com
 chatgpt.com
 openai.com
 oaistatic.com
@@ -30,6 +31,7 @@ ct.sendgrid.net
 statsigapi.net
 featuregates.org
 #gemini
+ai.google
 gemini.google.com
 gemini.google
 ai.google.dev
@@ -53,6 +55,9 @@ notebooklm.google.com
 notebooklm.google
 labs.google
 #google
+google.com.br
+google.com.my
+google.co.kr
 google.com
 google.com.hk
 google.co.jp
@@ -92,6 +97,10 @@ googletagservices.com
 googleoptimize.com
 googletraveladservices.com
 #youtube
+youtube.com.hk
+youtube.com.tw
+youtube.de
+youtube.fr
 youtube.com
 youtu.be
 youtube-nocookie.com

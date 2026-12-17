@@ -121,6 +121,7 @@ func (s *Server) allow(k string, max int) bool {
 	s.hits[k] = append(a, now)
 	return true
 }
+
 var accountName = regexp.MustCompile("^[a-zA-Z0-9_.-]{2,32}$")
 
 func key(p, s string) []byte { return argon2.IDKey([]byte(p), []byte(s), 3, 32*1024, 1, 32) }
@@ -328,10 +329,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case "system/access":
 		if write && r.TLS != nil {
-			reply(nil, 403)
-			return
+			if r.Method != "PUT" || i.Access.Address != r.Host || i.Access.Cert != "" || i.Access.PrivateKey != "" {
+				reply(nil, 403)
+				return
+			}
+			data, e = s.addManagementHost(i.Access)
+		} else {
+			data, e = s.access(r.Method, i.Access)
 		}
-		data, e = s.access(r.Method, i.Access)
 	default:
 		data, e = s.route(r.Method, op, i)
 	}

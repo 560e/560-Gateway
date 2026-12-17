@@ -547,6 +547,9 @@ func proxyClient(s Settings, timeout time.Duration) *http.Client {
 	if s.LAN != "" {
 		u.User = url.UserPassword("gateway", s.Password)
 	}
+	return httpViaProxy(u, timeout)
+}
+func httpViaProxy(u *url.URL, timeout time.Duration) *http.Client {
 	return &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(u), DisableKeepAlives: true, DisableCompression: true, MaxResponseHeaderBytes: 32768}, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 func portsFree(s, old Settings) error {

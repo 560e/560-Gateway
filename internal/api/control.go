@@ -279,6 +279,45 @@ func sourceAllowed(ip netip.Addr, prefixes []netip.Prefix) bool {
 	return false
 }
 
+// Remote administrators may add one host without changing the TLS listener,
+// broadening a subnet, or removing the current recovery path.
+func (s *Server) addManagementHost(a Access) (any, error) {
+	s.accessMu.Lock()
+	defer s.accessMu.Unlock()
+	if s.https == nil || s.extra.Address != a.Address || read(s.dir+"/ip-next.json") != "" {
+		return nil, core.Conflict
+	}
+	addr, err := netip.ParseAddrPort(a.Address)
+	if err != nil {
+		return nil, core.Invalid
+	}
+	source := strings.TrimSpace(a.CIDR)
+	if ip, e := netip.ParseAddr(source); e == nil && ip.Zone() == "" {
+		source = netip.PrefixFrom(ip, ip.BitLen()).String()
+	}
+	next, err := accessPrefixes(source, addr.Addr())
+	if err != nil || len(next) != 1 || !next[0].IsSingleIP() || next[0].Addr().IsLoopback() {
+		return nil, errors.New("请填写单个内网或组网 IP 地址")
+	}
+	current, err := accessPrefixes(s.extra.CIDR, addr.Addr())
+	if err != nil {
+		return nil, err
+	}
+	if sourceAllowed(next[0].Addr(), current) {
+		return true, nil
+	}
+	if len(current) >= 16 {
+		return nil, errors.New("允许来源已达 16 个，请从回环入口整理")
+	}
+	updated := s.extra
+	updated.CIDR += "," + next[0].String()
+	if core.Atomic(s.dir+"/access.json", core.JSON(updated)) != nil {
+		return nil, core.Offline
+	}
+	s.extra = updated
+	return true, nil
+}
+
 func (s *Server) access(method string, a Access) (any, error) {
 	s.accessMu.Lock()
 	defer s.accessMu.Unlock()
@@ -377,8 +416,18 @@ func (s *Server) serveAccess(a Access, pair tls.Certificate, prefixes []netip.Pr
 	}
 	srv := &http.Server{ConnContext: markConnection, ReadTimeout: 15 * time.Second, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		src, err := netip.ParseAddrPort(r.RemoteAddr)
-		if err != nil || !sourceAllowed(src.Addr(), prefixes) || r.Host != a.Address {
+		allowed := prefixes
+		s.accessMu.Lock()
+		if s.extra.Address == a.Address && s.extra.CIDR != a.CIDR {
+			allowed, _ = accessPrefixes(s.extra.CIDR, src.Addr())
+		}
+		s.accessMu.Unlock()
+		if err != nil || r.Host != a.Address {
 			http.Error(w, "Forbidden", 403)
+			return
+		}
+		if !sourceAllowed(src.Addr(), allowed) {
+			http.Error(w, "当前来源 "+src.Addr().String()+" 未获授权。请从已允许的设备进入「系统设置 → 管理入口与 HTTPS」添加此地址。", 403)
 			return
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
