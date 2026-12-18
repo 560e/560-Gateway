@@ -171,6 +171,9 @@ func smartResolver(m map[string]any, p Profile, s Settings) error {
 		return errors.New("智能 DNS 需要有效的代理节点名称")
 	}
 	trusted := []string{"https://1.1.1.1/dns-query#" + dest, "https://8.8.8.8/dns-query#" + dest}
+	if s.Mode == "rule" {
+		aiDNS(policy, r, local, trusted)
+	}
 	if s.Gateway {
 		for _, name := range dnsChecks {
 			if r == nil || !matchesSuffix(name, r.DirectSites...) {

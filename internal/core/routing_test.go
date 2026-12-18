@@ -19,14 +19,14 @@ func TestSitePolicy(t *testing.T) {
 		}
 	}
 	rules := trafficRules(policy, nil, "smart", "default")
-	if len(rules) != 8 || !strings.HasSuffix(rules[0], ",DIRECT") || !strings.HasSuffix(rules[1], ",a") || !strings.Contains(rules[2], "gw-cn") || rules[7] != "MATCH,default" {
+	if len(rules) != 18 || !strings.HasSuffix(rules[0], ",DIRECT") || !strings.HasSuffix(rules[2], ",a") || !strings.Contains(rules[6], "gw-cn") || rules[17] != "MATCH,default" {
 		t.Fatal(rules)
 	}
 }
 func TestSmartRoutingResolvesSniffedHosts(t *testing.T) {
 	p := &RoutePolicy{DirectSites: []string{"direct.example"}, ProxySites: []string{"proxy.example"}}
 	got := trafficRules(p, nil, "smart", "node")
-	want := "RULE-SET,gw-bypass,DIRECT,no-resolve|RULE-SET,gw-force,node,no-resolve|RULE-SET,gw-cn,DIRECT|MATCH,node"
+	want := "RULE-SET,gw-bypass,DIRECT,no-resolve|AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,gw-force)),REJECT|RULE-SET,gw-force,node,no-resolve|RULE-SET,gw-ai-direct,DIRECT|AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,gw-ai-proxy)),REJECT|RULE-SET,gw-ai-proxy,node|RULE-SET,gw-cn,DIRECT|AND,((NETWORK,UDP),(DST-PORT,443)),REJECT|MATCH,node"
 	if strings.Join(got, "|") != want {
 		t.Fatal(got)
 	}
@@ -35,7 +35,7 @@ func TestSmartRoutingResolvesSniffedHosts(t *testing.T) {
 func TestDeviceRules(t *testing.T) {
 	p := &RoutePolicy{ProxySites: []string{"example.net"}, Assignments: []SourceRoute{{IP: "100.90.42.5", Mode: "direct"}, {IP: "192.168.1.25", Mode: "global", Node: "backup"}}}
 	r := trafficRules(p, []LinkPeer{{V4: "100.90.42.5", V6: "fd00::1"}}, "smart", "pool")
-	if r[0] != "SRC-IP-CIDR,100.90.42.5/32,DIRECT" || r[1] != "SRC-IP-CIDR,fd00::1/128,DIRECT" || r[3] != "SRC-IP-CIDR,192.168.1.25/32,backup" || r[len(r)-1] != "MATCH,pool" {
+	if r[0] != "SRC-IP-CIDR,100.90.42.5/32,DIRECT" || r[1] != "SRC-IP-CIDR,fd00::1/128,DIRECT" || r[4] != "AND,((NETWORK,UDP),(DST-PORT,443),(SRC-IP-CIDR,192.168.1.25/32)),REJECT" || r[5] != "SRC-IP-CIDR,192.168.1.25/32,backup" || r[len(r)-1] != "MATCH,pool" {
 		t.Fatal(r)
 	}
 }

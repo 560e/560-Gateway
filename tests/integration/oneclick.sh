@@ -43,13 +43,13 @@ for a in amd64 arm64 armhf;do
  bash "$run"
  grep -qx -- -v /run/mihomo.log
  grep -qx version /run/ts.log
- grep -Fq -- "-y install ./560-gateway_1.0.0~alpha24_$a.deb " /run/apt.log
+ grep -Fq -- "-y install ./560-gateway_1.0.0~alpha25_$a.deb " /run/apt.log
 done
 : >/run/apt.log
 : >/run/mihomo.log
-TEST_VERSION=1.0.0~alpha24 bash "$run" --skip-components
+TEST_VERSION=1.0.0~alpha25 bash "$run" --skip-components
 test ! -s /run/mihomo.log
-TEST_VERSION=1.0.0~alpha24 bash "$run"
+TEST_VERSION=1.0.0~alpha25 bash "$run"
 grep -qx -- -v /run/mihomo.log
 if TEST_VERSION=1.0.0~alpha15 bash "$run";then exit 1;fi
 TEST_VERSION=1.0.0~alpha15 bash "$run" --upgrade --check

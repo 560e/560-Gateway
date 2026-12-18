@@ -2577,6 +2577,29 @@ body:has(.gw-dialog[open]) {
 .list-foot {
   justify-content: space-between;
 }
+.node-cert[open] {
+  width: min(260px, 60vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.node-cert code { white-space: normal; }
+.site-list .ai-catalog {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.ai-catalog details { margin-top: 10px; }
+.ai-catalog ul {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 6px 16px;
+  overflow-wrap: anywhere;
+}
+.ai-catalog small { color: var(--accent); }
 .site-list .alert {
   margin-top: 10px;
 }

@@ -1,0 +1,310 @@
+[
+  {
+    "company": "OpenAI",
+    "platform": "ChatGPT",
+    "direct": false,
+    "domains": [
+      "chatgpt.com",
+      "chat.com",
+      "openai.com",
+      "oaistatic.com",
+      "oaiusercontent.com",
+      "oaistatsig.com",
+      "openaimerge.com",
+      "chatgpt.livekit.cloud",
+      "host.livekit.cloud",
+      "turn.livekit.cloud",
+      "openai.com.cdn.cloudflare.net",
+      "openaiapi-site.azureedge.net",
+      "openaiassets.blob.core.windows.net",
+      "openaicom.imgix.net",
+      "openaicomproductionae4b.blob.core.windows.net",
+      "production-openaicom-storage.azureedge.net",
+      "cdn.workos.com",
+      "forwarder.workos.com",
+      "frontend-apps-multi-region.workos.com",
+      "setup.workos.com",
+      "images.workoscdn.com",
+      "workos.imgix.net",
+      "challenges.cloudflare.com",
+      "js.stripe.com",
+      "js.intercomcdn.com",
+      "o207216.ingest.sentry.io",
+      "o33249.ingest.sentry.io"
+    ]
+  },
+  {
+    "company": "Google",
+    "platform": "Gemini",
+    "direct": false,
+    "domains": [
+      "gemini.google.com",
+      "gemini.google",
+      "ai.google",
+      "ai.google.dev",
+      "aistudio.google.com",
+      "bard.google.com",
+      "generativelanguage.googleapis.com",
+      "aiplatform.googleapis.com",
+      "gemini.gstatic.com",
+      "geminiweb-pa.clients.google.com",
+      "geminiweb-pa.clients6.google.com",
+      "cloudcode-pa.googleapis.com",
+      "geller-pa.googleapis.com",
+      "proactivebackend-pa.googleapis.com",
+      "robinfrontend-pa.googleapis.com",
+      "deepmind.google",
+      "generativeai.google",
+      "deepmind.com",
+      "aisandbox-pa.googleapis.com",
+      "makersuite.google.com",
+      "notebooklm.google.com",
+      "notebooklm.google",
+      "labs.google",
+      "accounts.google.com",
+      "oauth2.googleapis.com",
+      "accounts.gstatic.com",
+      "ssl.gstatic.com",
+      "www.gstatic.com",
+      "fonts.gstatic.com",
+      "fonts.googleapis.com",
+      "encrypted-tbn0.gstatic.com",
+      "lh3.googleusercontent.com",
+      "lh4.googleusercontent.com",
+      "lh5.googleusercontent.com",
+      "lh6.googleusercontent.com",
+      "ogads-pa.clients6.google.com",
+      "waa-pa.clients6.google.com",
+      "play.google.com",
+      "apis.google.com",
+      "www.google.com",
+      "www.google.com.sg",
+      "content.googleapis.com",
+      "recaptcha.net",
+      "content-generativelanguage.googleapis.com"
+    ]
+  },
+  {
+    "company": "Anthropic",
+    "platform": "Claude",
+    "direct": false,
+    "domains": [
+      "claude.ai",
+      "claude.com",
+      "anthropic.com",
+      "claudeusercontent.com",
+      "claude.site",
+      "challenges.cloudflare.com"
+    ]
+  },
+  {
+    "company": "xAI",
+    "platform": "Grok",
+    "direct": false,
+    "domains": [
+      "grok.com",
+      "x.ai",
+      "grok.x.com",
+      "accounts.x.com",
+      "api.x.com",
+      "abs.twimg.com",
+      "pbs.twimg.com",
+      "video.twimg.com",
+      "challenges.cloudflare.com"
+    ]
+  },
+  {
+    "company": "Microsoft",
+    "platform": "Copilot",
+    "direct": false,
+    "domains": [
+      "copilot.microsoft.com",
+      "copilot.com",
+      "copilot.cloud.microsoft",
+      "m365.cloud.microsoft",
+      "m365copilot.com",
+      "sydney.bing.com",
+      "edgeservices.bing.com",
+      "copilot.bing.com",
+      "r.bing.com",
+      "th.bing.com",
+      "designer.microsoft.com",
+      "login.live.com",
+      "login.microsoftonline.com",
+      "account.live.com",
+      "aadcdn.msftauth.net",
+      "aadcdn.msauth.net",
+      "logincdn.msauth.net",
+      "res.cdn.office.net",
+      "wcpstatic.microsoft.com",
+      "substrate.office.com"
+    ]
+  },
+  {
+    "company": "Meta",
+    "platform": "Meta AI / Llama",
+    "direct": false,
+    "domains": [
+      "meta.ai",
+      "auth.meta.com",
+      "accountscenter.meta.com",
+      "llama.com",
+      "llama.meta.com",
+      "ai.meta.com",
+      "graph.facebook.com",
+      "www.facebook.com",
+      "connect.facebook.net",
+      "static.xx.fbcdn.net",
+      "www.instagram.com"
+    ]
+  },
+  {
+    "company": "Perplexity",
+    "platform": "Perplexity",
+    "direct": false,
+    "domains": [
+      "perplexity.ai",
+      "pplx.ai",
+      "pplx-res.cloudinary.com",
+      "pplx-next-static-public.perplexity.ai",
+      "perplexity-attachments.s3.amazonaws.com",
+      "perplexity-ai-files.s3.amazonaws.com",
+      "challenges.cloudflare.com"
+    ]
+  },
+  {
+    "company": "Mistral AI",
+    "platform": "Le Chat",
+    "direct": false,
+    "domains": [
+      "mistral.ai",
+      "challenges.cloudflare.com"
+    ]
+  },
+  {
+    "company": "深度求索",
+    "platform": "DeepSeek",
+    "direct": true,
+    "domains": [
+      "deepseek.com",
+      "deepseek.cn",
+      "castatic.fengkongcloud.cn",
+      "fp-it-acc.portal101.cn",
+      "open.weixin.qq.com",
+      "res.wx.qq.com",
+      "thirdwx.qlogo.cn",
+      "lf3-data.volccdn.com"
+    ]
+  },
+  {
+    "company": "字节跳动",
+    "platform": "豆包",
+    "direct": true,
+    "domains": [
+      "doubao.com",
+      "ark.cn-beijing.volces.com",
+      "p3-flow-imagex-sign.byteimg.com",
+      "p6-flow-imagex-sign.byteimg.com",
+      "p9-flow-imagex-sign.byteimg.com",
+      "p11-flow-imagex-sign.byteimg.com",
+      "p26-flow-imagex-sign.byteimg.com",
+      "lf3-static.bytednsdoc.com",
+      "lf-rc1.yhgfb-cn-static.com",
+      "lf3-config.bytetcc.com",
+      "vcs.zijieapi.com"
+    ]
+  },
+  {
+    "company": "阿里巴巴",
+    "platform": "千问 / Qwen",
+    "direct": true,
+    "domains": [
+      "qianwen.com",
+      "qwen.ai",
+      "qwenlm.ai",
+      "tongyi.aliyun.com",
+      "bailian.console.aliyun.com",
+      "dashscope.aliyuncs.com",
+      "dashscope-intl.aliyuncs.com",
+      "dashscope-us.aliyuncs.com",
+      "dashscope.console.aliyun.com",
+      "qwenwork.cn",
+      "g.alicdn.com",
+      "img.alicdn.com",
+      "alidt.alicdn.com",
+      "d.alicdn.com",
+      "o.alicdn.com",
+      "fourier.alibaba.com"
+    ]
+  },
+  {
+    "company": "月之暗面",
+    "platform": "Kimi",
+    "direct": true,
+    "domains": [
+      "kimi.com",
+      "kimi.moonshot.cn",
+      "moonshot.cn",
+      "moonshot.ai",
+      "cn-fp.apitd.net",
+      "static.trustdecision.com",
+      "lf3-data.volccdn.com"
+    ]
+  },
+  {
+    "company": "腾讯",
+    "platform": "元宝 / 混元",
+    "direct": true,
+    "domains": [
+      "yuanbao.tencent.com",
+      "hunyuan.tencent.com",
+      "hunyuan.cloud.tencent.com",
+      "hunyuan.tencentcloudapi.com",
+      "hunyuan.intl.tencentcloudapi.com",
+      "hunyuan.ap-guangzhou.tencentcloudapi.com",
+      "hunyuan.ai.tencentcloudapi.com",
+      "api.hunyuan.cloud.tencent.com",
+      "api.aida.qq.com",
+      "open.weixin.qq.com",
+      "res.wx.qq.com",
+      "thirdwx.qlogo.cn",
+      "xj-psd-1258344703.cos.ap-guangzhou.myqcloud.com"
+    ]
+  },
+  {
+    "company": "百度",
+    "platform": "文心一言",
+    "direct": true,
+    "domains": [
+      "yiyan.baidu.com",
+      "wenxin.baidu.com",
+      "chat.baidu.com",
+      "ernie.baidu.com",
+      "qianfan.baidubce.com",
+      "qianfan.bce.baidu.com",
+      "aip.baidubce.com",
+      "passport.baidu.com",
+      "aisearch.cdn.bcebos.com",
+      "psstatic.cdn.bcebos.com",
+      "gips1.baidu.com",
+      "gips2.baidu.com",
+      "gips3.baidu.com",
+      "hector.baidu.com",
+      "hectorstatic.baidu.com",
+      "ms.bdstatic.com"
+    ]
+  },
+  {
+    "company": "智谱 AI",
+    "platform": "智谱清言 / GLM",
+    "direct": true,
+    "domains": [
+      "chatglm.cn",
+      "bigmodel.cn",
+      "zhipuai.cn",
+      "z.ai",
+      "open.weixin.qq.com",
+      "res.wx.qq.com"
+    ]
+  }
+]

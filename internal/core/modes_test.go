@@ -66,9 +66,9 @@ func TestSmartGatewayKeepsOverridesBeforeCN(t *testing.T) {
 		if err := addRouting(m, p, s, []Map{{"name": "gateway-transparent"}}); err != nil {
 			t.Fatal(err)
 		}
-		want := "DOMAIN,example.org,node|MATCH,node"
+		want := "DOMAIN,example.org,node|RULE-SET,gw-ai-direct,DIRECT,no-resolve|RULE-SET,gw-ai-proxy,node,no-resolve|MATCH,node"
 		if smart {
-			want = "DOMAIN,example.org,node|RULE-SET,gw-cn,DIRECT|MATCH,node"
+			want = strings.TrimSuffix(want, "MATCH,node") + "RULE-SET,gw-cn,DIRECT|MATCH,node"
 		}
 		if got := strings.Join(m["rules"].([]string), "|"); got != want {
 			t.Fatal(got)
@@ -77,7 +77,7 @@ func TestSmartGatewayKeepsOverridesBeforeCN(t *testing.T) {
 }
 func TestBrowserResolvesBeforeCN(t *testing.T) {
 	r := browserRules(&RoutePolicy{ProxySites: []string{"#AI", "chatgpt.com"}, DirectSites: []string{"direct.test"}}, "node")
-	if strings.Join(r[len(r)-4:], "|") != "RULE-SET,gw-bypass,DIRECT|RULE-SET,gw-force,node|RULE-SET,gw-cn,DIRECT|MATCH,node" {
+	if strings.Join(r[len(r)-6:], "|") != "RULE-SET,gw-bypass,DIRECT|RULE-SET,gw-force,node|RULE-SET,gw-ai-direct,DIRECT|RULE-SET,gw-ai-proxy,node|RULE-SET,gw-cn,DIRECT|MATCH,node" {
 		t.Fatal(r)
 	}
 	if !strings.Contains(strings.Join(r, "|"), "127.0.0.0/8,REJECT") {

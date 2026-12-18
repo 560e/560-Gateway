@@ -4,11 +4,17 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"encoding/hex"
 	"io"
+	"net"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/quic-go/quic-go"
 )
 
 const delayURL = "https://www.gstatic.com/generate_204"
@@ -25,6 +31,14 @@ func delayEntry(port, index int, name, secret string) Settings {
 func delayListeners(listeners []Map, s Settings, p Profile, secret string) []Map {
 	for i, n := range p.Proxies {
 		entry := delayEntry(s.controllerPort(), i, n.Name, secret)
+		if n.UDP {
+			// Same loopback address and port as the TCP probe. The UDP
+			// tunnel is restricted to one target and pinned to this node.
+			listeners = append(listeners, Map{
+				"name": "gw-quic-" + strconv.Itoa(i), "type": "tunnel", "network": []string{"udp"},
+				"listen": entry.LAN, "port": entry.Port, "proxy": n.Name, "target": "www.gstatic.com:443",
+			})
+		}
 		listeners = append(listeners, Map{
 			"name": "gw-delay-" + strconv.Itoa(i), "type": "http",
 			"listen": entry.LAN, "port": entry.Port, "proxy": n.Name,
@@ -32,6 +46,22 @@ func delayListeners(listeners []Map, s Settings, p Profile, secret string) []Map
 		})
 	}
 	return listeners
+}
+
+func probeQUIC(entry Settings) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	conn, err := quic.DialAddr(ctx, net.JoinHostPort(entry.LAN, strconv.Itoa(entry.Port)), &tls.Config{
+		ServerName: "www.gstatic.com", NextProtos: []string{"h3"},
+	}, &quic.Config{DisablePathMTUDiscovery: true, InitialPacketSize: 1200})
+	if err != nil {
+		return "failed"
+	}
+	defer conn.CloseWithError(0, "")
+	if conn.ConnectionState().TLS.NegotiatedProtocol != "h3" {
+		return "failed"
+	}
+	return "ok"
 }
 
 // Mirrors v2rayN 7.10.1 RealPing. A fresh client per sample prevents
@@ -63,7 +93,15 @@ func pairedTiming(ctx context.Context, c *http.Client, name, endpoint string) Ti
 		begin := time.Now()
 		resp, err := c.Do(req)
 		if err != nil {
+			var verification *tls.CertificateVerificationError
+			var invalid x509.CertificateInvalidError
+			if errors.As(err,&verification) || errors.As(err,&invalid) {
+				result.GoogleTLS=&TLSReport{}
+			}
 			return result
+		}
+		if endpoint==delayURL && resp.TLS!=nil && len(resp.TLS.VerifiedChains)>0 && len(resp.TLS.VerifiedChains[0])>0 {
+			result.GoogleTLS=describeTLS(resp.TLS.VerifiedChains[0][0])
 		}
 		_, err = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		resp.Body.Close()

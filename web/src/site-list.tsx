@@ -2,6 +2,7 @@ import { Badge } from "./status";
 import { useEffect, useRef, useState } from "react";
 import { Search, Undo2 } from "lucide-react";
 import { Button } from "./button";
+import catalog from "../../internal/core/ai_sites.json";
 
 type Data = Record<string, any>;
 type ListName = "ProxySites" | "DirectSites";
@@ -30,6 +31,13 @@ export function SiteList({
   const key = direct ? "DirectSites" : "ProxySites";
   const name = direct ? "直连站点" : "代理站点";
   const r = proxy.settings?.Routing || {};
+  const companies = catalog.filter((c) => c.direct === direct);
+  function customRoute(host: string) {
+    const match = (site: string) => site && ("." + host).endsWith("." + site);
+    if (r.DirectSites?.some(match)) return "自定义直连";
+    if (r.ProxySites?.some(match)) return "自定义代理";
+    return "";
+  }
   const original: string = (r[key] || []).join("\n");
   const editor = useRef<HTMLTextAreaElement>(null);
   const [query, search] = useState("");
@@ -102,8 +110,22 @@ export function SiteList({
   }
   return (
     <section className="panel site-list">
+      <details className="ai-catalog">
+        <summary>内置 AI · {companies.length} 家 · 默认{direct ? "直连" : "代理"}</summary>
+        <p>智能分流时匹配以下域名及子域名。要更改走向，请在自定义列表中添加域名并保存。共享登录和静态资源也会按域名分流。</p>
+        {companies.map((c) => (
+          <details key={c.company}>
+            <summary>{c.company} · {c.platform}（{c.domains.length}）</summary>
+            <ul>
+              {c.domains.map((host) => (
+                <li key={host}>{host} <small>{customRoute(host)}</small></li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </details>
       <div className="list-toolbar">
-        <strong>{count} 条</strong>
+        <strong>自定义 {count} 条</strong>
         {headings.length > 0 && (
           <select
             style={{ width: "auto", maxWidth: "12em" }}

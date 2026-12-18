@@ -34,7 +34,9 @@ export function Routing({
   const [strategy, choose] = useState(r.Strategy || "fixed");
   const [devices, set] = useState<Entry[]>(r.Assignments || []);
   const [primary, setPrimary] = useState(r.Primary || "");
+  const [allowQUIC, setAllowQUIC] = useState(!!r.AllowProxyQUIC);
   const dirty =
+    allowQUIC !== !!r.AllowProxyQUIC ||
     strategy !== (r.Strategy || "fixed") ||
     primary !== (r.Primary || "") ||
     JSON.stringify(devices) !== JSON.stringify(r.Assignments || []);
@@ -77,6 +79,7 @@ export function Routing({
             </a>
           </Fact>
           <Fact title="设备分流">{r.Assignments?.length || 0} 台</Fact>
+          <Fact title="QUIC 兼容模式">{!allowed ? "未启用分流" : r.AllowProxyQUIC ? "关闭" : "开启"}</Fact>
           <Fact title="选路方式">
             {r.Strategy === "url-test"
               ? "延迟优选"
@@ -100,6 +103,7 @@ export function Routing({
               Edit: "routing",
               Routing: {
                 ...r,
+                AllowProxyQUIC: allowQUIC,
                 Strategy: strategy,
                 Primary: primary,
                 Assignments: devices,
@@ -133,6 +137,11 @@ export function Routing({
             </label>
           </div>
           {names.length < 2 && <small>自动切换需至少两个 UDP 节点</small>}
+          <label>
+            QUIC 兼容模式
+            <input type="checkbox" checked={!allowQUIC} onChange={(e) => setAllowQUIC(!e.target.checked)} />
+          </label>
+          <p className="hint">拒绝需要代理的 UDP 443 流量，让浏览器回退到 TCP。直连流量不受影响。仅支持 UDP 443 的应用需关闭此项。</p>
           <details open={devices.length > 0}>
             <summary>设备分流 · {devices.length} 台</summary>
             <p>仅适用于透明代理设备，设备直连优先</p>
@@ -237,6 +246,7 @@ export function Routing({
               choose(r.Strategy || "fixed");
               set(r.Assignments || []);
               setPrimary(r.Primary || "");
+              setAllowQUIC(!!r.AllowProxyQUIC);
               edit(false);
             }}
           >

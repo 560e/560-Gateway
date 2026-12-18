@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.24"
+const Version = "1.0.0-alpha.25"
 const Socket = "/run/560-gateway/control.sock"
 const State = "/var/lib/560-gateway/agent"
 const Web = "/var/lib/560-gateway/web"
@@ -141,6 +141,7 @@ type Settings struct {
 	YAML, Mode, LAN, Password          string
 	Port                               int
 	Devices                            []string
+	ProbeQUIC                          bool `json:",omitempty"`
 	Interface, CIDR, Failure, Upstream string
 	IPv4, DNS, NAT                     bool
 }

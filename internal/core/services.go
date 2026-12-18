@@ -152,6 +152,8 @@ func waitUpdate(q Request) (any, error) {
 }
 
 type Timing struct {
+	GoogleTLS *TLSReport `json:",omitempty"`
+	QUIC              string `json:",omitempty"`
 	Name              string
 	Delay             int
 	FirstMS, SecondMS int
@@ -166,7 +168,9 @@ func batch(q Request, p Settings, secret string) (any, error) {
 		return nil, Invalid
 	}
 	entries := make(map[string]Settings, len(profile.Proxies))
+	udp := make(map[string]bool)
 	for i, node := range profile.Proxies {
+		udp[node.Name] = node.UDP
 		entries[node.Name] = delayEntry(p.controllerPort(), i, node.Name, secret)
 	}
 	for _, name := range q.Settings.Devices {
@@ -187,6 +191,12 @@ func batch(q Request, p Settings, secret string) (any, error) {
 		go func() {
 			defer func() { wg.Done(); <-sem }()
 			out[n] = nodeTiming(name, entries[name])
+			if q.Settings.ProbeQUIC {
+				out[n].QUIC = "unsupported"
+				if udp[name] {
+					out[n].QUIC = probeQUIC(entries[name])
+				}
+			}
 		}()
 	}
 	wg.Wait()

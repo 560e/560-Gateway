@@ -608,7 +608,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
           </B>
           <B data-action="check"
             disabled={!enabled || !chosen.length || testing.length > 0}
-            onClick={() => measure(chosen, true)}
+            onClick={() => measure(chosen, true, true)}
           >
             测速并排序
           </B>
@@ -704,6 +704,25 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                   ) : (
                     "—"
                   )}
+                  {test?.GoogleTLS && (
+                    <details className="node-cert">
+                      <summary>{test.GoogleTLS.Verified ? "证书链通过" : "证书验证失败"}</summary>
+                      <div>www.gstatic.com · 节点出口</div>
+                      {test.GoogleTLS.Verified && <>
+                        <div>到期日（UTC）{test.GoogleTLS.Expires}</div>
+                        <div>内嵌 SCT {test.GoogleTLS.EmbeddedSCTs < 0 ? "无法解析" : test.GoogleTLS.EmbeddedSCTs + " 条"}</div>
+                        <div>SHA-256 <code>{test.GoogleTLS.SHA256}</code></div>
+                      </>}
+                      <p>网关验证证书链和域名。SCT 仅统计数量。若浏览器提示证书透明度错误，请检查浏览器版本和更新，保留证书验证。</p>
+                    </details>
+                  )}
+                  {test?.QUIC && (
+                    <div title="上次手动测速通过该节点访问 www.gstatic.com 的 UDP 443 握手结果，仅代表该目标">
+                      <Badge tone={test.QUIC === "ok" ? "ok" : "warning"}>
+                        {test.QUIC === "ok" ? "QUIC 可用" : test.QUIC === "unsupported" ? "未启用 UDP" : "QUIC 未通过"}
+                      </Badge>
+                    </div>
+                  )}
                 </td>
                 <td
                   title={
@@ -734,9 +753,9 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
                     <B data-action="check"
                       variant="outline"
                       disabled={!enabled || testing.length > 0}
-                      onClick={() => measure([n.Name])}
+                      onClick={() => measure([n.Name], false, true)}
                     >
-                      测速
+                      测速及检测 QUIC
                     </B>
                     <B data-action="edit"
                       variant="outline"

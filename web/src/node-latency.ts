@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Sample = {
   Name: string;
   Delay: number;
+  QUIC?: "ok" | "failed" | "unsupported";
+  GoogleTLS?: { Verified: boolean; SHA256: string; EmbeddedSCTs: number; Expires: string };
   FirstMS?: number;
   SecondMS?: number;
   error?: string;
@@ -14,7 +16,7 @@ type Sample = {
 };
 type Probe = (
   path: string,
-  payload: { Settings: { Devices: string[] } },
+  payload: { Settings: { Devices: string[]; ProbeQUIC: boolean } },
 ) => Promise<Sample[]>;
 
 export function useNodeLatency(
@@ -30,13 +32,13 @@ export function useNodeLatency(
   const inflight = useRef(false);
   const cursor = useRef(0);
   const measure = useCallback(
-    async (devices: string[], sort = false) => {
+    async (devices: string[], sort = false, probeQUIC = false) => {
       if (!enabled || !devices.length || inflight.current) return;
       inflight.current = true;
       setTesting(devices);
       try {
         const rows = await request("proxy/batch", {
-          Settings: { Devices: devices },
+          Settings: { Devices: devices, ProbeQUIC: probeQUIC },
         });
         if (sort) setOrder(new Map(rows.map((r, i) => [r.Name, i])));
         setSamples((prev) => {
@@ -50,6 +52,7 @@ export function useNodeLatency(
             const mid = Math.floor(valid.length / 2);
             next.set(row.Name, {
               ...row,
+              QUIC: row.QUIC ?? prev.get(row.Name)?.QUIC,
               history,
               median: valid.length ? Math.round((valid[mid]+valid[Math.floor((valid.length-1)/2)])/2) : undefined,
               peak: valid[valid.length-1],

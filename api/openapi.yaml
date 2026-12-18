@@ -1778,6 +1778,7 @@
           "Port": {
            "type": "integer"
           },
+          "ProbeQUIC": {"type":"boolean","description":"手动节点测速同时探测 UDP 443 的 QUIC 握手"},
           "Devices": {
            "type": "array",
            "items": {
@@ -1956,6 +1957,7 @@
            "additionalProperties": false,
            "description": "使用 Kind=proxy、Edit=routing 单独更新。",
            "properties": {
+            "AllowProxyQUIC": {"type":"boolean","default":false,"description":"允许透明代理转发 UDP 443，关闭兼容模式"},
             "Strategy": {
              "enum": [
               "fixed",

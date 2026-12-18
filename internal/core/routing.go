@@ -14,6 +14,7 @@ import (
 // Routes are shared by the explicit proxy and both transparent entry points.
 // Never interpolate the original text in a Mihomo rule.
 type RoutePolicy struct {
+	AllowProxyQUIC          bool `json:",omitempty"`
 	Strategy, Primary       string
 	ProxySites, DirectSites []string
 	Assignments             []SourceRoute
@@ -60,7 +61,7 @@ func cleanPolicy(r *RoutePolicy, p Profile) (*RoutePolicy, error) {
 	if len(r.ProxySites)+len(r.DirectSites) > 2176 || len(r.Assignments) > 128 {
 		return nil, Invalid
 	}
-	c := &RoutePolicy{Strategy: r.Strategy, Primary: r.Primary}
+	c := &RoutePolicy{Strategy: r.Strategy, Primary: r.Primary, AllowProxyQUIC: r.AllowProxyQUIC}
 	if c.Strategy == "" {
 		c.Strategy = "fixed"
 	}
@@ -151,7 +152,7 @@ func cleanPolicy(r *RoutePolicy, p Profile) (*RoutePolicy, error) {
 		ips[d.IP] = true
 		c.Assignments = append(c.Assignments, d)
 	}
-	if headings == 0 && len(seen) == 0 && len(ips) == 0 && c.Primary == "" && c.Strategy == "fixed" {
+	if !c.AllowProxyQUIC && headings == 0 && len(seen) == 0 && len(ips) == 0 && c.Primary == "" && c.Strategy == "fixed" {
 		return nil, nil
 	}
 	if len(allowed) == 0 {
@@ -169,6 +170,13 @@ func hasSites(list []string) bool {
 	return false
 }
 func (p Settings) inspectLink() bool {
+	// Rule mode needs hostname classification even with empty user lists.
+	if p.Mode == "rule" {
+		return true
+	}
+	return p.hasUserRoutes()
+}
+func (p Settings) hasUserRoutes() bool {
 	r := p.Routing
 	return r != nil && (len(r.Assignments) > 0 || hasSites(r.ProxySites) || hasSites(r.DirectSites))
 }
@@ -210,6 +218,18 @@ func trafficRules(r *RoutePolicy, sources []LinkPeer, mode, dest string) []strin
 	// device stays direct; device overrides never grant admission to the LAN.
 	group := func(prefix, policy, node string) {
 		add := func(match, to string) {
+			// Reject only where the next matching action would use a node.
+			// Keep the same device and site predicates, including mesh peers.
+			if !r.AllowProxyQUIC && to != "DIRECT" {
+				parts := []string{"(NETWORK,UDP)", "(DST-PORT,443)"}
+				if prefix != "" {
+					parts = append(parts, "("+prefix+")")
+				}
+				if match != "MATCH" {
+					parts = append(parts, "("+match+")")
+				}
+				out = append(out, "AND,("+strings.Join(parts, ",")+"),REJECT")
+			}
 			if prefix != "" && match != "MATCH" {
 				match = "AND,((" + prefix + "),(" + match + "))"
 			} else if prefix != "" {
@@ -234,6 +254,8 @@ func trafficRules(r *RoutePolicy, sources []LinkPeer, mode, dest string) []strin
 			add("RULE-SET,gw-force", node)
 		}
 		if policy == "smart" {
+			add("RULE-SET,gw-ai-direct", "DIRECT")
+			add("RULE-SET,gw-ai-proxy", node)
 			add("RULE-SET,gw-cn", "DIRECT")
 		}
 		add("MATCH", node)
@@ -295,17 +317,23 @@ func browserRules(r *RoutePolicy, dest string) []string {
 	if hasSites(r.ProxySites) {
 		rules = append(rules, "RULE-SET,gw-force,"+dest)
 	}
-	return append(rules, "RULE-SET,gw-cn,DIRECT", "MATCH,"+dest)
+	return append(rules, "RULE-SET,gw-ai-direct,DIRECT", "RULE-SET,gw-ai-proxy,"+dest, "RULE-SET,gw-cn,DIRECT", "MATCH,"+dest)
 }
 func addRouting(m map[string]any, p Profile, s Settings, listeners []Map) error {
 	r, e := cleanPolicy(s.Routing, p)
 	if e != nil {
 		return e
 	}
-	if r != nil && !s.inspectLink() && !s.pool() && r.Primary == "" {
+	if r != nil && !r.AllowProxyQUIC && !s.hasUserRoutes() && !s.pool() && r.Primary == "" {
 		r = nil
 	}
-	if r == nil && !s.Gateway {
+	var names []string
+	for _, n := range p.Proxies {
+		if n.Type == "vless" && n.UDP {
+			names = append(names, n.Name)
+		}
+	}
+	if r == nil && !s.Gateway && (s.Mode != "rule" || len(names) == 0) {
 		return nil
 	}
 	if s.Mode != "rule" {
@@ -313,12 +341,6 @@ func addRouting(m map[string]any, p Profile, s Settings, listeners []Map) error 
 	}
 	if r == nil {
 		r = &RoutePolicy{Strategy: "fixed"}
-	}
-	var names []string
-	for _, n := range p.Proxies {
-		if n.Type == "vless" && n.UDP {
-			names = append(names, n.Name)
-		}
 	}
 	if len(names) == 0 {
 		return errors.New("请先添加支持 UDP 的 VLESS 节点")
@@ -328,7 +350,10 @@ func addRouting(m map[string]any, p Profile, s Settings, listeners []Map) error 
 		groups, _ := m["proxy-groups"].([]any)
 		m["proxy-groups"] = append(groups, Map{"name": poolName, "type": r.Strategy, "proxies": names, "url": "https://www.gstatic.com/generate_204", "interval": 60, "lazy": false, "timeout": 5000, "tolerance": 50})
 	}
-	providers := Map{}
+	providers := Map{
+		"gw-ai-proxy":  inlineRules("classical", siteRules(aiDomains(false))),
+		"gw-ai-direct": inlineRules("classical", siteRules(aiDomains(true))),
+	}
 	if hasSites(r.ProxySites) {
 		providers["gw-force"] = inlineRules("classical", siteRules(r.ProxySites))
 	}
@@ -351,14 +376,19 @@ func addRouting(m map[string]any, p Profile, s Settings, listeners []Map) error 
 			}
 		}
 	}
-	// Classify domestic destinations before the default node, keeping
-	// explicit subscription rules and user overrides ahead of the fallback.
-	if s.Gateway && s.SmartDNS && s.Transparent && len(p.Rules) > 0 && p.Rules[len(p.Rules)-1] == "MATCH,"+dest {
-		first = append(first, p.Rules[:len(p.Rules)-1]...)
-		m["rules"] = append(first, "RULE-SET,gw-cn,DIRECT", "MATCH,"+dest)
-	} else {
-		m["rules"] = append(first, p.Rules...)
+	// Keep subscription exceptions above the defaults and the catch-all last.
+	i := len(p.Rules)
+	if i > 0 && strings.HasPrefix(p.Rules[i-1], "MATCH,") {
+		i--
 	}
+	first = append(first, p.Rules[:i]...)
+	if i == len(p.Rules) || p.Rules[i] != "MATCH,REJECT" {
+		first = append(first, "RULE-SET,gw-ai-direct,DIRECT,no-resolve", "RULE-SET,gw-ai-proxy,"+dest+",no-resolve")
+	}
+	if s.Gateway && s.SmartDNS && s.Transparent && i < len(p.Rules) && p.Rules[i] == "MATCH,"+dest {
+		first = append(first, "RULE-SET,gw-cn,DIRECT")
+	}
+	m["rules"] = append(first, p.Rules[i:]...)
 	subs := Map{}
 	for _, l := range listeners {
 		name := l["name"].(string)

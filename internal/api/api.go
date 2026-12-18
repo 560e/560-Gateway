@@ -466,7 +466,7 @@ func (s *Server) route(method, op string, i Input) (any, error) {
 			return nil, rateLimit
 		}
 		defer s.probeMu.Unlock()
-		return core.Call(core.Request{Op: op, Settings: core.Settings{Devices: names}})
+		return core.Call(core.Request{Op: op, Settings: core.Settings{Devices: names, ProbeQUIC: q.Settings.ProbeQUIC}})
 	}
 	if method == "POST" && i.Async && (op == "mesh/diagnostics" || op == "proxy/batch") {
 		return s.job(func() (any, error) { return core.Call(q) })
