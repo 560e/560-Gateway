@@ -107,6 +107,25 @@ function Card({
     </section>
   );
 }
+function TrustedDNSStatus({ status }: { status?: D }) {
+  const failures = status?.Failures || 0;
+  return (
+    <>
+      <Line title="加密 DNS 探测">
+        <Badge tone={!status?.Checked ? "neutral" : failures ? "warning" : "ok"}>
+          {!status?.Checked ? "暂无结果" : failures >= 2 ? "连续异常，按故障策略处理" : failures ? "异常，等待复测" : "正常"}
+        </Badge>
+        {status?.Checked ? " · " + dates(status.Checked) : null}
+      </Line>
+      {!!status?.Recovered && (
+        <Line title="最近恢复">
+          {dates(status.Recovered)} · 清缓存后恢复 {status.Repairs} 次
+        </Line>
+      )}
+    </>
+  );
+}
+
 function Line({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="line">
@@ -1379,6 +1398,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             </div>
           </div>
           <div hidden={!dnsOn}>
+            {smartDNS && <small>代理名单通过节点加密解析，直连名单使用本地上游。其他域名优先本地解析，境外或异常地址再用加密 DNS 复查。</small>}
             <div className="fields">
               <div hidden={viaProxy || smartDNS}>
                 {field(
@@ -1428,6 +1448,9 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
               </Badge>{" "}
               · {dates(data.change?.runtime?.lastProbe)}
             </Line>
+          )}
+          {saved.Enabled && saved.Gateway && saved.SmartDNS && (
+            <TrustedDNSStatus status={data.change?.runtime?.trustedDNS} />
           )}
         </Card>
       )}
@@ -1791,6 +1814,9 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
                     : "关闭"}
               </Badge>
             </Line>
+            {saved.Enabled && saved.Gateway && saved.SmartDNS && (
+              <TrustedDNSStatus status={data.change?.runtime?.trustedDNS} />
+            )}
             <div className="actions">
               <Preflight read={read} />
             </div>

@@ -10,6 +10,7 @@ if [ "${1:-}" != namespace ]; then
 fi
 [ "$(readlink /proc/self/ns/net)" != "$(readlink /proc/1/ns/net)" ] || exit 1
 ip link set lo up
+GW_DNS_LAB=1 GW_TEST_MIHOMO="$(command -v mihomo)" "$LAB/check" -test.run '^TestSmartDNS(Lab|Profile)$' -test.v
 ip link add gwtest type dummy
 ip addr add 192.168.18.2/24 dev gwtest
 ip link set gwtest up

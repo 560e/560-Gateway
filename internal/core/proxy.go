@@ -293,6 +293,10 @@ func Generate(s Settings, secret string) ([]byte, error) {
 		}
 		if s.Transparent {
 			m["sniffer"].(Map)["skip-src-address"] = []string{"127.0.0.0/8", "::1/128"}
+			if s.SmartDNS {
+				// Prefer the handshake over a stale or shared DNS mapping, including QUIC.
+				m["sniffer"].(Map)["force-dns-mapping"] = true
+			}
 		}
 	}
 	if s.ViaNode != "" {
@@ -610,7 +614,12 @@ func startProxy(s Settings, secret string) error {
 	if _, e = Run(15, "systemctl", "restart", service); e != nil {
 		return errors.New("Mihomo 检查或启动失败")
 	}
-	for i := 0; i < 10; i++ {
+	// Loading both CIDR families can take longer on ARM boards.
+	attempts := 10
+	if s.SmartDNS {
+		attempts = 36
+	}
+	for i := 0; i < attempts; i++ {
 		time.Sleep(250 * time.Millisecond)
 		if _, e = proxyAPI(Request{Op: "proxy/status"}, s, secret); e == nil {
 			time.Sleep(time.Second)

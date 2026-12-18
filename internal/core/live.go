@@ -394,6 +394,7 @@ func (l *Lease) install(s Settings, rules string, healthy bool) error {
 		}
 	}
 	l.LastProbe = time.Now().Unix()
+	l.Trusted = DNSHealth{}
 	l.DNSFailed = false
 	l.Applied = Hash([]byte(rules))
 	l.Degraded = !healthy
@@ -559,8 +560,13 @@ func (j *Journal) monitor() error {
 			return err
 		}
 	}
-	if n.DNS && time.Now().Unix()-l.LastProbe >= 60 {
+	interval := int64(60)
+	if n.SmartDNS && n.Gateway && l.Trusted.Checked == 0 && len(checkNames(n, j.Proxy)) > 0 {
+		interval = 10
+	}
+	if n.DNS && time.Now().Unix()-l.LastProbe >= interval {
 		l.LastProbe = time.Now().Unix()
+		j.monitorDNS(&l)
 		l.DNSFailed = probeDNS(n) != nil
 		if l.DNSFailed && l.DNS {
 			if _, err := Run(8, "systemctl", "restart", networkService); err == nil {
@@ -598,7 +604,7 @@ func (j *Journal) monitor() error {
 				return err
 			}
 		}
-		healthy = l.GatewayFailed < 2
+		healthy = l.GatewayFailed < 2 && l.Trusted.Failures < 2
 	}
 	_, nets, _, err := l.resources()
 	if err == nil && (!validDevices(n) || conflictCheck() != nil) {

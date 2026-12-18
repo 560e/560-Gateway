@@ -20,6 +20,7 @@ const dnsFile = "/var/lib/560-gateway/dns/dnsmasq.conf"
 const ledger = State + "/resources.json"
 
 type Lease struct {
+	Trusted                                     DNSHealth
 	Tun, TunCreated, Route6, Rule6              bool
 	LastRepair                                  int64
 	GatewayProbe                                int64

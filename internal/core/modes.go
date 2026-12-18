@@ -160,30 +160,31 @@ func smartResolver(m map[string]any, p Profile, s Settings) error {
 		local = "223.5.5.5"
 	}
 	policy := Map{}
-	if r != nil {
-		dest := ""
-		for _, n := range p.Proxies {
-			if n.Type == "vless" && n.UDP {
-				dest = s.destination(n.Name)
-				break
+	dest := ""
+	for _, n := range p.Proxies {
+		if n.Type == "vless" && n.UDP {
+			dest = s.destination(n.Name)
+			break
+		}
+	}
+	if dest == "" || strings.ContainsAny(dest, "#&=") {
+		return errors.New("智能 DNS 需要有效的代理节点名称")
+	}
+	trusted := []string{"https://1.1.1.1/dns-query#" + dest, "https://8.8.8.8/dns-query#" + dest}
+	if s.Gateway {
+		for _, name := range dnsChecks {
+			if r == nil || !matchesSuffix(name, r.DirectSites...) {
+				policy[name] = trusted
 			}
 		}
-		if hasSites(r.ProxySites) && (dest == "" || strings.ContainsAny(dest, "#&=")) {
-			return errors.New("智能 DNS 需要有效的代理节点名称")
-		}
+	}
+	if r != nil {
 		for _, site := range r.ProxySites {
 			if strings.HasPrefix(site, "#") || strings.Contains(site, "/") {
 				continue
 			}
-			bypass := false
-			for _, d := range r.DirectSites {
-				if strings.HasSuffix("."+site, "."+d) {
-					bypass = true
-					break
-				}
-			}
-			if !bypass {
-				policy["+."+site] = []string{"https://1.1.1.1/dns-query#" + dest, "https://8.8.8.8/dns-query#" + dest}
+			if !matchesSuffix(site, r.DirectSites...) {
+				policy["+."+site] = trusted
 			}
 		}
 		for _, site := range r.DirectSites {
@@ -192,6 +193,13 @@ func smartResolver(m map[string]any, p Profile, s Settings) error {
 			}
 		}
 	}
-	m["dns"] = Map{"enable": true, "listen": "127.0.0.1:" + strconv.Itoa(s.dnsPort()), "enhanced-mode": "redir-host", "ipv6": s.IPv6, "use-hosts": false, "nameserver": []string{local}, "default-nameserver": []string{local}, "proxy-server-nameserver": []string{local}, "nameserver-policy": policy}
+	m["dns"] = Map{
+		"enable": true, "listen": "127.0.0.1:" + strconv.Itoa(s.dnsPort()),
+		"enhanced-mode": "redir-host", "ipv6": s.IPv6, "use-hosts": false,
+		"nameserver": []string{local}, "default-nameserver": []string{local},
+		"proxy-server-nameserver": []string{local}, "nameserver-policy": policy,
+		"fallback": trusted, "fallback-lazy-query": true,
+		"fallback-filter": Map{"geoip": false, "ipcidr": outsideDomestic(s.IPv6)},
+	}
 	return nil
 }

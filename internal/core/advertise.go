@@ -109,7 +109,7 @@ func (a *raPublisher) check(recoveryErr error) {
 		n = j.Network
 		if n.AutoIPv6 {
 			l, e := loadLease()
-			bad = e != nil || active(j.Change.Status) || l.Degraded || !l.DNS || l.DNSFailed || !l.Rule6 || !l.Route6 || l.GatewayFailed >= 2 || !j.Proxy.Enabled
+			bad = e != nil || active(j.Change.Status) || l.Degraded || !l.DNS || l.DNSFailed || !l.Rule6 || !l.Route6 || l.GatewayFailed >= 2 || l.Trusted.Failures >= 2 || !j.Proxy.Enabled
 		}
 		return nil, nil
 	})

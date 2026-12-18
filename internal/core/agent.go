@@ -752,5 +752,5 @@ func (j *Journal) start(s Settings) error {
 }
 func runtimeView() Map {
 	l, e := loadLease()
-	return Map{"ipv6Announcement": raStatus(), "degraded": l.Degraded, "owned": e == nil && l.Owner != "", "dns": l.DNS, "dnsFailed": l.DNSFailed, "lastProbe": l.LastProbe}
+	return Map{"ipv6Announcement": raStatus(), "degraded": l.Degraded, "owned": e == nil && l.Owner != "", "dns": l.DNS, "dnsFailed": l.DNSFailed, "lastProbe": l.LastProbe, "trustedDNS": l.Trusted}
 }

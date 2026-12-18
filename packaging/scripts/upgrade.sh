@@ -11,7 +11,7 @@ echo "$2  $old" | sha256sum -c -
 [ "$(dpkg-deb -f "$old" Package)" = 560-gateway ]
 [ "$(dpkg-query -W -f='${Version}' 560-gateway)" = "$(dpkg-deb -f "$old" Version)" ]
 [ "$(id -u)" = 0 ]
-case "$(dpkg-deb -f "$old" Version)" in 1.0.0~alpha1|1.0.0~alpha2|1.0.0~alpha3|1.0.0~alpha4|1.0.0~alpha5|1.0.0~alpha6|1.0.0~alpha7|1.0.0~alpha8|1.0.0~alpha9|1.0.0~alpha10|1.0.0~alpha11|1.0.0~alpha12|1.0.0~alpha13|1.0.0~alpha14|1.0.0~alpha15|1.0.0~alpha16|1.0.0~alpha17|1.0.0~alpha18|1.0.0~alpha19|1.0.0~alpha20|1.0.0~alpha21|1.0.0~alpha22|1.0.0~alpha23) ;; *) echo '不支持此数据版本回退';exit 1;; esac
+case "$(dpkg-deb -f "$old" Version)" in 1.0.0~alpha1|1.0.0~alpha2|1.0.0~alpha3|1.0.0~alpha4|1.0.0~alpha5|1.0.0~alpha6|1.0.0~alpha7|1.0.0~alpha8|1.0.0~alpha9|1.0.0~alpha10|1.0.0~alpha11|1.0.0~alpha12|1.0.0~alpha13|1.0.0~alpha14|1.0.0~alpha15|1.0.0~alpha16|1.0.0~alpha17|1.0.0~alpha18|1.0.0~alpha19|1.0.0~alpha20|1.0.0~alpha21|1.0.0~alpha22|1.0.0~alpha23|1.0.0~alpha24) ;; *) echo '不支持此数据版本回退';exit 1;; esac
 [ "$(dpkg-deb -f "$old" Architecture)" = "$(dpkg --print-architecture)" ]
 command -v curl >/dev/null || { echo '需 curl 检查本机管理入口';exit 1; }
 bash install.sh --verify
