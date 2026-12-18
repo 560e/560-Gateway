@@ -12,6 +12,25 @@ import (
 )
 
 const tunName = "gw560tun"
+
+// A link-local listener stays on the LAN even when the ISP changes prefixes.
+func lanDNS6(s Settings) string {
+	if !s.Gateway || !s.IPv6 || !s.DNS || !s.SmartDNS {
+		return ""
+	}
+	iface, err := net.InterfaceByName(s.Interface)
+	if err != nil {
+		return ""
+	}
+	addrs, _ := iface.Addrs()
+	for _, a := range addrs {
+		if p, err := netip.ParsePrefix(a.String()); err == nil && p.Addr().Is6() && p.Addr().IsLinkLocalUnicast() {
+			return p.Addr().String()
+		}
+	}
+	return ""
+}
+
 const tunForward = "/proc/sys/net/ipv4/conf/" + tunName + "/forwarding"
 const tunPath = "/sys/class/net/" + tunName + "/"
 
@@ -117,6 +136,9 @@ func (l Lease) v6Chain(s Settings, healthy bool, networks []string) (string, err
 				fmt.Fprintf(&b, " ether saddr %s %s\n", mac, action)
 			}
 		}
+	}
+	if lanDNS6(s) != "" {
+		b.WriteString(" meta l4proto { tcp, udp } th dport 53 return\n")
 	}
 	if healthy {
 		fmt.Fprintf(&b, " meta mark 0 meta l4proto { tcp, udp } tproxy ip6 to [::1]:%d meta mark set meta mark | %#x counter name diverted accept\n", s.transparentPort(), l.R.Mark)

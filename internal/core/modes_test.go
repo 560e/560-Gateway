@@ -6,6 +6,31 @@ import (
 	"testing"
 )
 
+func TestSmartDNSGatewayScope(t *testing.T) {
+	s := Settings{Gateway: true, DNS: true, IPv6: true, Interface: "eth0", LAN: "192.168.1.1", CIDR: "192.168.1.0/24",
+		Clients: []Device{{IP: "192.168.1.9", MAC: "02:00:00:00:00:09", Policy: "deny"}}}
+	if s.smartDNSRules("fe80::2") != "" {
+		t.Fatal("unexpected DNS capture")
+	}
+	s.SmartDNS = true
+	r := s.smartDNSRules("fe80::2")
+	if !strings.Contains(r, "policy accept;\n meta nfproto != ipv6 return\n ip6 daddr != fe80::2 return") {
+		t.Fatal("IPv6 input guard must skip IPv4 before evaluating address matches")
+	}
+	for _, want := range []string{"ip daddr @protected return", "ip saddr @reserved return", "ip saddr 192.168.1.9 return", "ether saddr 02:00:00:00:00:09 drop", "iifname != \"eth0\" drop", "th dport != 53 return", "dnat ip to 192.168.1.1", "ip6 daddr @lan6 return", "dnat ip6 to fe80::2"} {
+		if !strings.Contains(r, want) {
+			t.Fatal(want, r)
+		}
+	}
+	if strings.Contains(s.smartDNSRules(""), "ip6") {
+		t.Fatal("no IPv6 listener")
+	}
+	s.Gateway = false
+	if s.smartDNSRules("fe80::2") != "" {
+		t.Fatal("device mode")
+	}
+}
+
 func TestCategoriesAndSmartDNS(t *testing.T) {
 	sites, e := os.ReadFile("../../docs/ai-proxy-sites.txt")
 	if e != nil {

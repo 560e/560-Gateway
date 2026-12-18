@@ -1187,6 +1187,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
   const preferred = suggested==="tun" && !gateway ? "explicit" : suggested;
   const workMode = manualMode || saved.WorkMode || (saved.Interface ? "tproxy" : preferred || "tproxy");
   const [smartDNS, setSmartDNS] = useState(!!saved.SmartDNS);
+  const [ipv6On, setIPv6On] = useState(!!saved.IPv6);
+  const [autoIPv6, setAutoIPv6] = useState(!!saved.AutoIPv6);
   const plain = workMode === "explicit";
   const [viaProxy, useMihomo] = useState(!!saved.ViaProxy && !saved.SmartDNS);
   const [policy, selectPolicy] = useState("off");
@@ -1243,6 +1245,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           WorkMode: workMode,
           DNS: !plain && dnsOn,
           IPv6: !plain && gateway && !!v.IPv6,
+          AutoIPv6: !plain && gateway && enableOnSave && !!v.IPv6 && dnsOn && smartDNS && autoIPv6,
           SmartDNS: !plain && dnsOn && smartDNS,
           ViaProxy: !plain && dnsOn && (smartDNS || viaProxy),
           Enabled: !plain && enableOnSave,
@@ -1275,8 +1278,13 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             <SwitchRow
               label="IPv6 接管"
               name="IPv6"
-              defaultChecked={!!saved.IPv6}
+              checked={ipv6On}
+              onChange={(e) => setIPv6On(e.target.checked)}
             />
+          )}
+          {!plain && gateway && ipv6On && dnsOn && smartDNS && (
+            <SwitchRow label="IPv6 自动接管" name="AutoIPv6" checked={autoIPv6}
+              onChange={(e) => setAutoIPv6(e.target.checked)} />
           )}
           <div hidden={plain}>
             <SwitchRow
@@ -1425,7 +1433,9 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
       )}
       <div className="panel lan-confirm">
         <small>
-          {!plain && "IPv6 需另设本机为 IPv6 网关。加密 DNS 可能绕过分流。"}
+          {!plain && (gateway && ipv6On && dnsOn && smartDNS && autoIPv6
+            ? "保存后向整个局域网通告 IPv6 网关和 DNS。故障时撤回，断电后通告 36 秒到期。部分终端仍可能使用主路由。"
+            : "自动接管需开启整段接管、IPv6 和智能 DNS。加密 DNS 可能绕过分流。")}
           {dnsOn && "备用 DNS 可直连。"}
         </small>
         <div className="edit-actions">
@@ -1443,6 +1453,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
             useMihomo(!!saved.ViaProxy && !saved.SmartDNS);
             chooseMode("");
             setSmartDNS(!!saved.SmartDNS);
+            setIPv6On(!!saved.IPv6);
+            setAutoIPv6(!!saved.AutoIPv6);
             openNetwork(false);
             setEditingSettings(false);
           }}
@@ -1702,6 +1714,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
               Clients: clients,
               WorkMode: networkEditor || !gateway || saved.WorkMode === "explicit" ? "tproxy" : saved.WorkMode,
               IPv6: gateway && !!saved.IPv6,
+              AutoIPv6: enableOnSave && gateway && !!saved.AutoIPv6,
               Enabled: enableOnSave,
               IPv4: true,
             }),
@@ -1763,6 +1776,9 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
               {saved.LAN || <Badge tone="neutral">未配置</Badge>}
             </Line>
             <Line title="上级网关">{gw?.gateway || "—"}</Line>
+            {saved.IPv6 && <Line title="IPv6 自动接管">
+              {saved.AutoIPv6 ? data.change?.runtime?.ipv6Announcement || "等待通告" : "已关闭"}
+            </Line>}
             <Line title="LAN 网段">{saved.CIDR || "—"}</Line>
             <Line title="DNS 服务">
               <Badge>

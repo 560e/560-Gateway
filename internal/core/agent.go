@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/signal"
 	"os/user"
 	"slices"
 	"strconv"
@@ -722,16 +723,27 @@ func Recover(startup, safe bool) error {
 	return e
 }
 func Watch() error {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
+	defer signal.Stop(stop)
+	var ra raPublisher
+	defer ra.update(raRouter{}, "")
 	if e := Recover(true, false); e != nil {
 		println("启动恢复未完成，请核对服务和规则所有权")
 	}
 	for {
-		if e := Recover(false, false); e == nil {
+		e := Recover(false, false)
+		ra.check(e)
+		if e == nil {
 			if e = Atomic("/run/560-gateway/recovery", []byte("ready")); e != nil {
 				return e
 			}
 		}
-		time.Sleep(3 * time.Second)
+		select {
+		case <-stop:
+			return nil
+		case <-time.After(3 * time.Second):
+		}
 	}
 }
 
@@ -740,5 +752,5 @@ func (j *Journal) start(s Settings) error {
 }
 func runtimeView() Map {
 	l, e := loadLease()
-	return Map{"degraded": l.Degraded, "owned": e == nil && l.Owner != "", "dns": l.DNS, "dnsFailed": l.DNSFailed, "lastProbe": l.LastProbe}
+	return Map{"ipv6Announcement": raStatus(), "degraded": l.Degraded, "owned": e == nil && l.Owner != "", "dns": l.DNS, "dnsFailed": l.DNSFailed, "lastProbe": l.LastProbe}
 }

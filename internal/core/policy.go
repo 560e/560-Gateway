@@ -57,6 +57,7 @@ func (l Lease) save() error {
 }
 
 type route struct {
+	Pref                    string
 	State                   []string
 	Table                   any
 	Dst, Gateway, Dev, Type string
@@ -167,6 +168,12 @@ func networkSettings(s Settings) (Settings, error) {
 	}
 	if n.Enabled {
 		n.IPv6 = s.IPv6
+		if s.AutoIPv6 {
+			if !s.IPv6 || !n.Gateway || !s.SmartDNS || !n.DNS {
+				return n, errors.New("IPv6 自动接管需要整段接管、IPv6 和智能 DNS")
+			}
+			n.AutoIPv6 = true
+		}
 		if (n.IPv6 || n.WorkMode == "tun") && !n.Gateway {
 			return n, errors.New("TUN 和 IPv6 需要整段接管")
 		}
@@ -333,6 +340,9 @@ func dnsConfig(s Settings) string {
 		s.Upstream = "127.0.0.1#" + strconv.Itoa(s.dnsPort())
 	}
 	text := fmt.Sprintf("port=53\nno-resolv\nno-hosts\nno-poll\nbind-interfaces\nlisten-address=%s\nserver=%s\ncache-size=%d\ndns-forward-max=64\nedns-packet-max=1232\nlocal=/localhost/\nlocal=/local/\nbogus-priv\nstop-dns-rebind\naddress=/gateway560.home.arpa/%s\n", s.LAN, s.Upstream, s.Cache, s.LAN)
+	if addr := lanDNS6(s); addr != "" {
+		text += "listen-address=" + addr + "\n"
+	}
 	if s.Domain != "" {
 		text += fmt.Sprintf("server=/%s/%s\nrebind-domain-ok=/%s/\n", s.Domain, s.Resolver, s.Domain)
 	}

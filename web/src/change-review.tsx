@@ -19,6 +19,7 @@ const names: Record<string, string> = {
   DNS: "DNS 服务",
   WorkMode: "工作模式",
   IPv6: "IPv6 接管",
+  AutoIPv6: "IPv6 自动接管",
   SmartDNS: "智能分流",
   ViaProxy: "内核 DNS",
   Upstream: "公网 DNS 上游",

@@ -104,6 +104,7 @@ func (l Lease) gatewayRules(s Settings, nets []netip.Prefix, healthy bool) (stri
 		}
 		b.WriteString(v6)
 	}
+	b.WriteString(s.smartDNSRules(lanDNS6(s)))
 	line(" chain pre { type filter hook prerouting priority mangle; policy accept;")
 	line(" iifname != %q return", s.Interface)
 	line(" ip saddr != %s return", s.CIDR)
@@ -179,4 +180,54 @@ func (l Lease) gatewayRules(s Settings, nets []netip.Prefix, healthy bool) (stri
 	line(" }")
 	line("}")
 	return b.String(), nil
+}
+
+// Only redirect ordinary DNS already routed through this gateway. Leave local
+// resolvers, management networks, router traffic and device overrides alone.
+func (s Settings) smartDNSRules(v6 string) string {
+	if !s.Gateway || !s.DNS || !s.SmartDNS {
+		return ""
+	}
+	var b strings.Builder
+	line := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
+	line(" chain smart_dns { type nat hook prerouting priority dstnat; policy accept;")
+	line(" iifname != %q return", s.Interface)
+	line(" meta l4proto != { tcp, udp } return")
+	line(" th dport != 53 return")
+	line(" fib daddr type local return")
+	line(" ip saddr @reserved return")
+	line(" ip daddr @protected return")
+	for _, d := range s.Clients {
+		if d.Policy != "proxy" || !d.DNS {
+			line(" ip saddr %s return", d.IP)
+			if v6 != "" {
+				line(" ether saddr %s return", d.MAC)
+			}
+		}
+	}
+	line(" ip saddr %s ip daddr != 224.0.0.0/3 counter dnat ip to %s", s.CIDR, s.LAN)
+	if v6 != "" {
+		line(" ip6 daddr @lan6 return")
+		line(" ip6 saddr @lan6 ip6 daddr 2000::/3 counter dnat ip6 to %s", v6)
+	}
+	line(" }")
+	if v6 != "" {
+		line(" chain dns6_guard { type filter hook input priority -5; policy accept;")
+		line(" meta nfproto != ipv6 return")
+		line(" ip6 daddr != %s return", v6)
+		line(" meta l4proto != { tcp, udp } return")
+		line(" th dport != 53 return")
+		line(" iifname \"lo\" return")
+		line(" iifname != %q drop", s.Interface)
+		for _, d := range s.Clients {
+			if !d.DNS || d.Policy == "off" || d.Policy == "deny" {
+				line(" ether saddr %s drop", d.MAC)
+			}
+		}
+		line(" ip6 saddr fe80::/10 return")
+		line(" ip6 saddr @lan6 return")
+		line(" drop")
+		line(" }")
+	}
+	return b.String()
 }

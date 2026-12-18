@@ -404,6 +404,11 @@ func (j *Journal) planLAN(s Settings, c *Change) error {
 	if e != nil {
 		return e
 	}
+	if n.AutoIPv6 && !j.Network.AutoIPv6 {
+		if _, reason := routerCandidate(n); reason != "" {
+			return errors.New(reason)
+		}
+	}
 	if needsMesh(j.Mesh) && !n.Gateway && !j.Network.Gateway && ((j.Network.Enabled && forwarding(j.Network)) != (n.Enabled && forwarding(n)) || j.Network.Interface != n.Interface) {
 		return errors.New("切换旁路转发前请先撤回组网发布，完成后可重新发布")
 	}

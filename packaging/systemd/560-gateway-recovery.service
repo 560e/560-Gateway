@@ -8,7 +8,7 @@ StartLimitBurst=4
 [Service]
 Type=simple
 ReadWritePaths=-/etc/network -/etc/netplan -/etc/systemd/network /var/lib/560-gateway/agent /var/lib/560-gateway/profile /run/560-gateway /var/lib/560-gateway/dns -/proc/sys/net/ipv4/conf -/proc/sys/net/ipv6/conf
-CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
 ExecStart=/usr/lib/560-gateway/gateway-recovery
 Restart=on-failure
 RestartSec=5

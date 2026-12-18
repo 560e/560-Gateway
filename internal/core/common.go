@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.22"
+const Version = "1.0.0-alpha.23"
 const Socket = "/run/560-gateway/control.sock"
 const State = "/var/lib/560-gateway/agent"
 const Web = "/var/lib/560-gateway/web"
@@ -111,6 +111,7 @@ type Acceleration struct {
 type Settings struct {
 	WorkMode                                                                   string        `json:",omitempty"`
 	IPv6, SmartDNS                                                             bool          `json:",omitempty"`
+	AutoIPv6                                                                   bool          `json:",omitempty"`
 	Acceleration                                                               *Acceleration `json:",omitempty"`
 	Routing                                                                    *RoutePolicy  `json:",omitempty"`
 	Gateway                                                                    bool          `json:",omitempty"`
