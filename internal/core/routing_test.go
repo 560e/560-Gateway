@@ -23,6 +23,15 @@ func TestSitePolicy(t *testing.T) {
 		t.Fatal(rules)
 	}
 }
+func TestSmartRoutingResolvesSniffedHosts(t *testing.T) {
+	p := &RoutePolicy{DirectSites: []string{"direct.example"}, ProxySites: []string{"proxy.example"}}
+	got := trafficRules(p, nil, "smart", "node")
+	want := "RULE-SET,gw-bypass,DIRECT,no-resolve|RULE-SET,gw-force,node,no-resolve|RULE-SET,gw-cn,DIRECT|MATCH,node"
+	if strings.Join(got, "|") != want {
+		t.Fatal(got)
+	}
+}
+
 func TestDeviceRules(t *testing.T) {
 	p := &RoutePolicy{ProxySites: []string{"example.net"}, Assignments: []SourceRoute{{IP: "100.90.42.5", Mode: "direct"}, {IP: "192.168.1.25", Mode: "global", Node: "backup"}}}
 	r := trafficRules(p, []LinkPeer{{V4: "100.90.42.5", V6: "fd00::1"}}, "smart", "pool")

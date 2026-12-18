@@ -13,11 +13,12 @@ import (
 )
 
 // Only take ownership of interfaces that had IPv4 forwarding disabled.
-// An independent guard limits newly enabled return paths to mesh replies.
+// The mesh guard and LAN policy must both admit new LAN-to-mesh flows.
 type meshLease struct {
 	Boot, Owner, Sum   string
 	Interfaces         []string
 	Shared, SharedCIDR string
+	Targets            string
 	Tun                bool
 	IPv6               *meshIPv6
 }
@@ -121,6 +122,7 @@ func meshForward(s Settings, check bool, network ...Settings) error {
 		next.Tun = n.WorkMode == "tun"
 		next.Shared = n.Interface
 		next.SharedCIDR = n.CIDR
+		next.Targets = meshForwardSet(n.CIDR)
 		if slices.Contains(m.Interfaces, n.Interface) && !slices.Contains(names, n.Interface) {
 			names = append(names, n.Interface)
 			sort.Strings(names)
@@ -158,7 +160,7 @@ func meshForward(s Settings, check bool, network ...Settings) error {
 	if e != nil {
 		return e
 	}
-	if current != "" && m.Sum != "" && next.IPv6 == m.IPv6 && next.Tun == m.Tun && next.Shared == m.Shared && next.SharedCIDR == m.SharedCIDR && strings.Join(next.Interfaces, ",") == strings.Join(m.Interfaces, ",") {
+	if current != "" && m.Sum != "" && next.Targets == m.Targets && next.IPv6 == m.IPv6 && next.Tun == m.Tun && next.Shared == m.Shared && next.SharedCIDR == m.SharedCIDR && strings.Join(next.Interfaces, ",") == strings.Join(m.Interfaces, ",") {
 		for _, name := range next.Interfaces {
 			if readTrim(meshPath(name)) != "1" {
 				// The lease and filter hash were verified above. A recreated
@@ -186,6 +188,9 @@ func meshForward(s Settings, check bool, network ...Settings) error {
 		for _, name := range next.Interfaces {
 			if name != "tailscale0" {
 				if name == next.Shared {
+					if next.Targets != "" {
+						fmt.Fprintf(&b, "iifname %q oifname \"tailscale0\" ip saddr %s ip daddr { %s } return\n", name, next.SharedCIDR, next.Targets)
+					}
 					if next.Tun {
 						fmt.Fprintf(&b, "meta nfproto ipv4 iifname %q oifname %q ip saddr %s return\n", name, tunName, next.SharedCIDR)
 					}

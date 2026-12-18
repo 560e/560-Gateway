@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.21"
+const Version = "1.0.0-alpha.22"
 const Socket = "/run/560-gateway/control.sock"
 const State = "/var/lib/560-gateway/agent"
 const Web = "/var/lib/560-gateway/web"

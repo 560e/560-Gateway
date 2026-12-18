@@ -38,7 +38,7 @@ write(
         component: {
           type: "application",
           name: "560-gateway",
-          version: "1.0.0-alpha.21",
+          version: "1.0.0-alpha.22",
         },
       },
       components: [...modules, ...npm],

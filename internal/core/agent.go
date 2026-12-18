@@ -473,6 +473,7 @@ func dispatch(q Request) (any, error) {
 		case "mesh/status", "mesh/peers":
 			st, e := (Tailscale{}).Status()
 			if e == nil {
+				st.remoteSubnets(j.Network.CIDR)
 				st.track()
 			}
 			return st, e

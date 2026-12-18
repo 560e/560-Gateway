@@ -144,7 +144,24 @@ func TestLocalAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := Access{Address: ln.Addr().String(), CIDR: "100.64.0.9/32,127.0.0.1/32", Cert: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: pair.Certificate[0]})), PrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pk}))}
+	defer ln.Close()
+	if err := core.Atomic(s.dir+"/access.json", core.JSON(a)); err != nil {
+		t.Fatal(err)
+	}
+	if s.restoreAccess() == nil || s.https != nil {
+		t.Fatal("occupied port should trigger retry")
+	}
 	ln.Close()
+	if err := s.restoreAccess(); err != nil || s.https == nil {
+		t.Fatal("listener did not recover", err)
+	}
+	active := s.https
+	if s.restoreAccess() != nil || s.https != active {
+		t.Fatal("retry replaced active listener")
+	}
+	if _, err := s.access("DELETE", Access{}); err != nil || s.restoreAccess() != nil || s.https != nil {
+		t.Fatal("retry must respect deletion", err)
+	}
 	next, err := newAccess(a, "10.7.1.77")
 	if err != nil || next.CIDR != a.CIDR || next.PrivateKey == a.PrivateKey {
 		t.Fatal("HTTPS migration", err)

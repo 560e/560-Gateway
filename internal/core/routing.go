@@ -216,7 +216,9 @@ func trafficRules(r *RoutePolicy, sources []LinkPeer, mode, dest string) []strin
 				match = prefix
 			}
 			rule := match + "," + to
-			if strings.HasPrefix(match, "RULE-SET,") {
+			// Sniffing can replace the TUN destination IP with a hostname.
+			// The domestic CIDR set needs an address to match it.
+			if match == "RULE-SET,gw-bypass" || match == "RULE-SET,gw-force" {
 				rule += ",no-resolve"
 			}
 			out = append(out, rule)

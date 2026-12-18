@@ -1521,6 +1521,28 @@ function Console({ user }: { user: Data }) {
                 </form>
               </Panel>
             </div>{" "}
+            {mesh?.BackendState === "Running" && (
+              <Panel title="远程子网">
+                {!mesh.Settings?.AcceptRoutes && mesh.Settings && (
+                  <p className="hint">请在「子网与出口」开启接收远程路由。</p>
+                )}
+                {!mesh.RemoteSubnets?.length && (
+                  <p className="hint">未收到远端 IPv4 子网。请检查异地网关是否在线、已发布网段，并在控制面核对审批和访问权限。</p>
+                )}
+                {mesh.RemoteSubnets?.map((r: Data) => (
+                  <Line key={r.CIDR + r.Peer} title={r.CIDR} value={
+                    <span className="actions">
+                      {r.Node || r.Peer}
+                      <Badge tone={r.Online ? "ok" : "neutral"}>{r.Online ? "在线" : "离线"}</Badge>
+                      <Badge tone={r.State === "路由已安装" ? "ok" : "warning"}>{r.State}</Badge>
+                      <B type="button" variant="outline" data-action="check" disabled={busy || !r.Online || !r.Peer}
+                         onClick={() => run("mesh/diagnostics", { Async: true, Peer: r.Peer })}>测节点延迟</B>
+                    </span>
+                  } />
+                ))}
+                <small>整段接管时，允许转发的设备可通过网关访问已接收的私有子网。远端看到的是网关的组网地址。出口联动仅用于公网代理。</small>
+              </Panel>
+            )}
             {c?.link && (
               <MeshExit
                 history={

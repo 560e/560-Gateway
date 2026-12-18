@@ -92,6 +92,11 @@ func (l Lease) gatewayRules(s Settings, nets []netip.Prefix, healthy bool) (stri
 	line(" counter diverted { }")
 	line(" counter forwarded { }")
 	line(" counter denied { }")
+	remote := meshForwardSet(s.CIDR)
+	if remote != "" {
+		line(" set mesh_targets { type ipv4_addr; flags interval; auto-merge; elements = { %s } }", remote)
+		line(" counter to_mesh { }")
+	}
 	if s.IPv6 {
 		v6, err := l.ipv6Rules(s, healthy)
 		if err != nil {
@@ -129,7 +134,9 @@ func (l Lease) gatewayRules(s Settings, nets []netip.Prefix, healthy bool) (stri
 	line(" ip saddr != %s drop", s.CIDR)
 	line(" ip saddr @reserved drop")
 	bySource(off, "counter name denied drop")
-	bySource(mesh, "oifname \"tailscale0\" return")
+	if remote != "" {
+		line(" oifname \"tailscale0\" ip daddr @mesh_targets counter name to_mesh return")
+	}
 	bySource(mesh, "drop")
 	if healthy && s.WorkMode == "tun" {
 		line(" oifname %q meta mark & %#x != 0 return", tunName, l.R.Mark)
@@ -146,6 +153,9 @@ func (l Lease) gatewayRules(s Settings, nets []netip.Prefix, healthy bool) (stri
 	line(" counter name forwarded return")
 	line(" }")
 	line(" chain post { type nat hook postrouting priority srcnat; policy accept;")
+	if remote != "" {
+		line(" iifname %q oifname \"tailscale0\" ip saddr %s ip daddr @mesh_targets ct direction original masquerade", s.Interface, s.CIDR)
+	}
 	line(" iifname %q oifname %q ip saddr %s ip saddr != @reserved ip daddr != @protected snat ip to %s", s.Interface, s.Interface, s.CIDR, s.LAN)
 	line(" }")
 	line(" chain redirects { type filter hook output priority filter; policy accept;")

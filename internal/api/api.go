@@ -819,13 +819,17 @@ func Listen(addr string, dir string, assets http.Handler, cert, key string) erro
 		return errors.New("请先通过回环地址初始化")
 	}
 	s.assets = assets
-	if s.ready() {
-		var a Access
-		if json.Unmarshal([]byte(read(dir+"/access.json")), &a) == nil {
-			if _, e = s.access("PUT", a); e != nil {
-				println("附加 HTTPS 入口未启动，请从本地入口检查证书和地址")
+	if s.ready() && s.restoreAccess() != nil {
+		println("附加 HTTPS 入口暂不可用，将自动重试，请检查网卡地址、系统时间和证书")
+		go func() {
+			for delay := time.Second; ; delay = min(2*delay, 30*time.Second) {
+				time.Sleep(delay)
+				if s.restoreAccess() == nil {
+					println("附加 HTTPS 入口已恢复或配置已更新")
+					return
+				}
 			}
-		}
+		}()
 	}
 	go s.watchIP()
 	go s.schedule()

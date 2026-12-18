@@ -30,6 +30,7 @@ type MeshEvent struct {
 	Route, Status string
 }
 type MeshStatus struct {
+	RemoteSubnets         []RemoteSubnet
 	History               []MeshEvent
 	ExitChecks            []string
 	IPv6Ready             bool
@@ -220,7 +221,8 @@ func meshAction(q Request) (any, error) {
 			if !found {
 				return nil, Invalid
 			}
-			args = []string{"ping", "--c=2", q.Peer}
+			// A relayed reply is a successful reachability and latency sample.
+			args = []string{"ping", "--until-direct=false", "--timeout=3s", "--c=2", q.Peer}
 		}
 		b, e := Run(12, "tailscale", args...)
 		if e != nil {

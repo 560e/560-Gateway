@@ -83,7 +83,7 @@ components 返回 architecture、states、targets 及组件版本。依次展示
 
 | 区域 | 字段 | 规则 |
 |---|---|---|
-| 账户 | users → name, role, disabled | 实测。区分管理员和只读。改密表单 Current、Password，新密码至少 12 个字符 |
+| 账户 | users → name, role, disabled | 实测。区分管理员和只读。改密表单 Current、Password，新密码至少 8 个字符 |
 | 会话 | auth/sessions → id, user, source, until, current | 实测。当前会话不显示撤销按钮 |
 | 入口 | system/access → active, configured, Address, CIDR | 实测。区分未配置、监听失败和已开启。Cert、PrivateKey 只输入 |
 | 外观 | setup/status → site / defaults → name, headline, description, loginHint, copyright, filing, color, revision | 实测。alpha.13 默认色 #6D50F5。编辑使用 system/site |

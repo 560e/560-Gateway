@@ -318,6 +318,26 @@ func (s *Server) addManagementHost(a Access) (any, error) {
 	return true, nil
 }
 
+// Read under the same lock as edits so a delayed retry cannot undo a DELETE
+// or replace a listener activated during an address change.
+func (s *Server) restoreAccess() error {
+	s.accessMu.Lock()
+	defer s.accessMu.Unlock()
+	if s.https != nil {
+		return nil
+	}
+	b, err := os.ReadFile(s.dir+"/access.json")
+	if os.IsNotExist(err) {
+		return nil
+	}
+	var a Access
+	if err != nil || json.Unmarshal(b, &a) != nil {
+		return core.Invalid
+	}
+	_, err = s.openAccessLocked(a, false)
+	return err
+}
+
 func (s *Server) access(method string, a Access) (any, error) {
 	s.accessMu.Lock()
 	defer s.accessMu.Unlock()
@@ -342,6 +362,10 @@ func (s *Server) access(method string, a Access) (any, error) {
 	if method != "PUT" {
 		return nil, missing
 	}
+	return s.openAccessLocked(a, true)
+}
+
+func (s *Server) openAccessLocked(a Access, persist bool) (any, error) {
 	if a.Cert == "" && a.PrivateKey == "" {
 		a.Cert = s.extra.Cert
 		a.PrivateKey = s.extra.PrivateKey
@@ -362,7 +386,7 @@ func (s *Server) access(method string, a Access) (any, error) {
 	if e != nil {
 		return nil, e
 	}
-	if core.Atomic(path, core.JSON(a)) != nil {
+	if persist && core.Atomic(s.dir+"/access.json", core.JSON(a)) != nil {
 		srv.Close()
 		return nil, core.Offline
 	}
