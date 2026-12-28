@@ -1,4 +1,11 @@
+import { DataTable } from "./data-table";
+import { Panel as Card } from "./panel";
 import {
+  Cpu,
+  Rss,
+  Route,
+  Gauge,
+  EthernetPort,
   UsersRound,
   LockKeyhole,
   DatabaseBackup,
@@ -70,41 +77,8 @@ function GridTable({
 }) {
   return (
     <div className={"records " + name} tabIndex={0}>
-      <table>
-        <thead>
-          <tr>
-            {headers.split("|").map((h) => (
-              <th scope="col" key={h}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
+      <DataTable headers={headers}>{children}</DataTable>
     </div>
-  );
-}
-function Card({
-  title,
-  icon: Icon,
-  children,
-  action,
-}: {
-  title: string;
-  icon?: typeof Server;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <section className="panel">
-      <h2>
-        {Icon && <Icon size={20} />}
-        {title}
-        {action}
-      </h2>
-      {children}
-    </section>
   );
 }
 function TrustedDNSStatus({ status }: { status?: D }) {
@@ -202,6 +176,7 @@ function Subs({ data, run, reviewing }: Props) {
     <>
       <Card
         title="订阅列表"
+        icon={Rss}
         action={
           <B variant="outline" onClick={() => select({})}>
             <Plus size={15} />
@@ -475,6 +450,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
       enabled,
       !!data.change?.light,
     );
+  const selectors = Object.entries(groups).filter(([, v]) => v.Type === "Selector");
   const sorted = [...items].sort(
     (a, b) => (order.get(a.Name) ?? Infinity) - (order.get(b.Name) ?? Infinity),
   );
@@ -580,6 +556,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
       )}
       <Card
         title="节点与延迟"
+        icon={Gauge}
         action={
           <B
             variant="outline"
@@ -588,6 +565,7 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
               open(true);
             }}
           >
+            <Plus size={15} />
             添加节点
           </B>
         }
@@ -783,35 +761,38 @@ function Nodes({ data, run, read, canTest, review, reviewing }: Props) {
         </GridTable>
       </Card>
       <div className="pair">
-        <Card title="分组选择">
+        <Card title="分组选择" icon={Layers}>
           <ul className="card-grid">
-            {Object.entries(groups)
-              .filter(([, v]) => v.Type === "Selector")
-              .map(([k, v]) => (
-                <InfoCard key={k}>
-                  <h3>{k}</h3>
-                  <select
-                    aria-label={k}
-                    value={v.Now}
-                    onChange={(e) =>
-                      run(
-                        "proxy/groups/" + encodeURIComponent(k) + "/selection",
-                        { Node: e.target.value },
-                        "PUT",
-                      )
-                    }
-                  >
-                    {v.All?.map((n: string) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </InfoCard>
-              ))}
+            {selectors.map(([k, v]) => (
+              <InfoCard key={k}>
+                <h3>{k}</h3>
+                <select
+                  aria-label={k}
+                  value={v.Now}
+                  onChange={(e) =>
+                    run(
+                      "proxy/groups/" + encodeURIComponent(k) + "/selection",
+                      { Node: e.target.value },
+                      "PUT",
+                    )
+                  }
+                >
+                  {v.All?.map((n: string) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </InfoCard>
+            ))}
           </ul>
-          {!Object.keys(groups).length && "暂无运行分组"}
+          {!selectors.length && (
+            <div className="group-empty">
+              {Object.keys(groups).length ? "暂无可手动切换的分组" : "暂无运行分组"}
+            </div>
+          )}
         </Card>
         <Card
           title="分流规则"
+          icon={Route}
           action={
             <B variant="outline" onClick={() => showRule(true)}>
               <Plus size={15} />
@@ -1160,7 +1141,7 @@ function HostAddress({info,run,admin}:{info:D;run:Call;admin:boolean}) {
   const [draft,setDraft] = useState<string | null>(null);
   const prefix = info.network?.split("/")[1];
   return (
-    <Card title="本机 IPv4" action={admin && !info.reason && draft===null &&
+    <Card title="本机 IPv4" icon={EthernetPort} action={admin && !info.reason && draft===null &&
       <B data-action="edit" type="button" variant="outline" onClick={()=>setDraft(info.address)}>设置固定 IP</B>}>
       <div className="actions">
         <strong>{info.address || "—"}{prefix && "/"+prefix}</strong>
@@ -1512,6 +1493,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
     <>
       <Card
         title="上网模式"
+        icon={NetworkIcon}
         action={
           <div className="lan-tools">
             <div className="mode-choice" role="group" aria-label="上网模式">
@@ -1581,6 +1563,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
       </Card>
       <Card
         title={"设备列表 · " + devices.length}
+        icon={Monitor}
         action={
           <B data-action="edit" onClick={() => beginDevice({})}>
             <Plus size={15} />
@@ -1789,6 +1772,7 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
         <div className="pair">
           <Card
             title="旁路网关"
+            icon={Router}
             action={
               <EditToggle
                 label="网络设置"
@@ -1842,6 +1826,8 @@ function Network({ data, run, read, dns, probing, checkDNS, admin }: Props) {
           </Card>
           <Card
             title="系统 DNS"
+            icon={Globe}
+            art="globe"
             action={
               <B data-action="check"
                 type="button"
@@ -2321,7 +2307,7 @@ function Environment({data,run,admin}:Pick<Props,"data"|"run"|"admin">) {
   const model = /^(default string|system product name|to be filled by o\.e\.m\.|unknown|none)$/i.test(dev.Model || "")
     ? "" : dev.Model;
   return (
-    <Card title="运行环境" action={admin && (
+    <Card title="运行环境" icon={Cpu} art="silicon" action={admin && (
       <div className="mode-choice" role="group" aria-label="性能模式">
         {Object.entries({auto:"自动",light:"轻量",standard:"标准"}).map(([mode,label])=>(
           <button type="button" key={mode} aria-pressed={current===mode}
@@ -2535,6 +2521,7 @@ function System({ data, run, admin }: Props) {
         <Card
           title="管理入口与 HTTPS"
           icon={LockKeyhole}
+          art={accessOpen ? undefined : "cluster"}
           action={
             <EditToggle
               label="管理入口"

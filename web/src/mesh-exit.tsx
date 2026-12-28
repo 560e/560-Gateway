@@ -1,4 +1,6 @@
 import { EditToggle } from "./page-tools";
+import { ArrowLeftRight, Link2 } from "lucide-react";
+import { Panel } from "./panel";
 import { Badge, SwitchRow } from "./status";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -77,11 +79,12 @@ export function MeshExit({
           : "全局代理中";
   return (
     <div className="pair mesh-exit">
-      <section className="panel">
-        <h2>
-          出口联动
-          <EditToggle label="出口联动" open={editing} set={edit} />
-        </h2>
+      <Panel
+        title="出口联动"
+        icon={Link2}
+        art={!editing && !cfg.Enabled ? "uplink" : undefined}
+        action={<EditToggle label="出口联动" open={editing} set={edit} />}
+      >
         {!editing && (
           <ul className="service-facts">
             <Fact title="当前状态">
@@ -97,6 +100,9 @@ export function MeshExit({
               </>
             )}
           </ul>
+        )}
+        {!editing && !cfg.Enabled && (
+          <p className="exit-hint">启用后，可为使用本机出口的授权设备设置公网代理。</p>
         )}
         {warning && (editing ? enabled : cfg.Enabled) && (
           <p className="alert">{warning}</p>
@@ -247,9 +253,8 @@ export function MeshExit({
             )}
           </form>
         </div>
-      </section>
-      <section className="panel">
-        <h2>出口流量</h2>
+      </Panel>
+      <Panel title="出口流量" icon={ArrowLeftRight}>
         <ul className="service-facts">
           {" "}
           <Fact title="公网直连">{fmt(link.direct || 0)}</Fact>
@@ -265,7 +270,7 @@ export function MeshExit({
             {fmt(link.blocked || 0)}。
           </p>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

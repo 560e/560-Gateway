@@ -1,0 +1,465 @@
+/* Photography is fixed to the viewport so the horizon stays continuous
+   across the gutters, the grid gaps and the unused space below short pages. */
+.shell main:not([data-scene="overview"]) {
+  --depth: 0 1px 2px #072e4610, 0 5px 18px #07385211;
+  --wash: #effaff;
+  --shore: url("./scenes/shores.webp");
+  --shore-strength: 0.84;
+  --heading-tint: var(--accent);
+  isolation: isolate;
+}
+:root[data-theme="dark"] .shell main:not([data-scene="overview"]) {
+  --wash: #031425;
+  --shore-strength: 0.5;
+  --depth: 0 5px 22px #020d1954;
+}
+.shell main:not([data-scene="overview"])::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 var(--sidebar);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--wash), transparent 94%),
+    var(--shore) center / cover;
+  opacity: var(--shore-strength);
+}
+.shell main:not([data-scene="overview"]) .legal {
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--card) 90%, transparent)
+  );
+  color: var(--secondary);
+  text-shadow:
+    0 0 5px var(--card),
+    0 0 9px var(--card);
+}
+@media (max-width: 950px) {
+  .shell main:not([data-scene="overview"])::before {
+    left: 0;
+  }
+}
+@media (orientation: portrait) {
+  .shell main:not([data-scene="overview"])::before {
+    background-position-x: 80%;
+  }
+}
+
+/* Keep the text on a solid base. Each landscape dissolves into its own
+   tint, without a seam when the aspect ratio of the grid changes. */
+.shell .workspace .summary-grid > div {
+  --scene: url("./scenes/surf.webp");
+  --tint: #009f93;
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 119px;
+  border-color: color-mix(in srgb, var(--card) 68%, transparent);
+  background: linear-gradient(
+    110deg,
+    var(--card),
+    color-mix(in srgb, var(--tint) 14%, var(--card))
+  );
+}
+.shell .summary-grid > div::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 65%;
+  background: var(--scene) 78% center / cover;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #0001 18%,
+    #000c 62%,
+    black 90%
+  );
+  pointer-events: none;
+}
+.shell .workspace .summary-grid > div:nth-child(2) {
+  --scene: url("./scenes/grove.webp");
+  --tint: #1671d8;
+}
+.shell .workspace .summary-grid > div:nth-child(3) {
+  --scene: url("./scenes/dunes.webp");
+  --tint: #8849d0;
+}
+.shell .workspace .summary-grid > div:nth-child(4) {
+  --scene: url("./scenes/bridge.webp");
+  --tint: #df721e;
+}
+.shell .workspace .mesh-facts > div:nth-child(1) {
+  --scene: url("./scenes/beacon.webp");
+}
+.shell .workspace .mesh-facts > div:nth-child(2) {
+  --scene: url("./scenes/skyline.webp");
+}
+.shell .workspace .mesh-facts > div:nth-child(3) {
+  --scene: url("./scenes/violet.webp");
+}
+.shell .workspace .mesh-facts > div:nth-child(4) {
+  --scene: url("./scenes/sail.webp");
+}
+.shell .workspace .summary-grid dt {
+  color: var(--ink);
+  font-weight: 600;
+  gap: 7px;
+}
+.shell .workspace .summary-grid > div dt svg {
+  color: color-mix(in srgb, var(--tint) 84%, var(--ink));
+  stroke-width: 2.15;
+}
+.shell .workspace .summary-grid dd {
+  text-shadow:
+    0 0 4px var(--card),
+    0 0 7px var(--card);
+}
+.shell .workspace .summary-grid dd.detail {
+  color: var(--secondary);
+}
+.shell .workspace .summary-grid .status-badge {
+  background-color: color-mix(in srgb, currentColor 10%, var(--card));
+  padding: 4px 10px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 9%, transparent);
+  text-shadow: none;
+}
+.shell .summary-grid:not(.mesh-facts) > div:last-child::before {
+  width: 48%;
+}
+.shell .summary-grid:not(.mesh-facts) > div:last-child dd {
+  font-size: clamp(15px, 6.35cqi, 22px);
+}
+:root[data-theme="dark"] .shell .workspace .summary-grid > div {
+  border-color: var(--edge);
+}
+:root[data-theme="dark"] .summary-grid > div::before {
+  opacity: 0.81;
+}
+@media (min-width: 801px) and (max-width: 1200px), (max-width: 540px) {
+  .shell .workspace .summary-grid > div {
+    padding: 13px;
+    min-height: 129px;
+  }
+  .shell .summary-grid > div::before,
+  .shell .summary-grid:not(.mesh-facts) > div:last-child::before {
+    width: 100%;
+    background-position: right 32%;
+    mask-image: linear-gradient(
+      135deg,
+      transparent 38%,
+      #0001 48%,
+      #000b 76%,
+      black
+    );
+  }
+  .shell .workspace .summary-grid dd.detail {
+    font-size: 11.5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--card) 78%, transparent);
+    padding: 1px 3px;
+    margin-left: -3px;
+    text-wrap: balance;
+  }
+  .shell .workspace .summary-grid .status-badge {
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 375px) {
+  .shell .workspace .summary-grid > div {
+    padding: 10px;
+  }
+  .shell .workspace .summary-grid dt {
+    gap: 5px;
+  }
+}
+
+/* A common title treatment for the monitoring, settings and table panels. */
+.panel-title {
+  display: inline-flex;
+  column-gap: 9px;
+  align-items: center;
+}
+.panel-title > svg {
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 9px;
+  color: var(--heading-tint);
+  background: color-mix(in srgb, currentColor 10%, var(--card));
+  flex: none;
+}
+.pair > .panel:nth-child(even) .panel-title,
+.workspace > .panel:nth-of-type(2) .panel-title {
+  --heading-tint: var(--plot);
+}
+.mesh-exit > .panel:first-child .panel-title,
+.panel[data-art="silicon"] .panel-title {
+  --heading-tint: var(--violet);
+}
+.shell .workspace .panel:has(.remote-cidr) .panel-title {
+  --heading-tint: var(--orange);
+}
+.shell .panel .remote-cidr {
+  font-weight: 650;
+  color: var(--ink);
+}
+@media (min-width: 800px) {
+  .line:has(.remote-cidr)::after {
+    content: "";
+    flex: 1;
+    margin-inline: 12px;
+    height: 8px;
+    color: color-mix(in srgb, var(--accent) 50%, var(--card));
+    background:
+      radial-gradient(circle, currentColor 3px, transparent 3.5px) left / 8px
+        8px no-repeat,
+      radial-gradient(circle, currentColor 3px, transparent 3.5px) right / 8px
+        8px no-repeat,
+      repeating-linear-gradient(
+          to right,
+          currentColor 0 4px,
+          transparent 4px 8px
+        )
+        center / 100% 1px no-repeat;
+  }
+  .line:has(.remote-cidr) > strong {
+    order: 1;
+  }
+}
+.shell .workspace .panel .records tbody tr:hover {
+  background-color: color-mix(in srgb, var(--soft) 55%, var(--card));
+}
+.shell .workspace .panel > h2:has(.panel-title) {
+  margin-bottom: 12px;
+}
+@media (max-width: 650px) {
+  .panel-title {
+    column-gap: 6px;
+  }
+  .panel-title > svg {
+    width: 16px;
+    height: 16px;
+    padding: 4px;
+    border-radius: 7px;
+  }
+}
+@media (min-width: 1200px) and (max-height: 999px) {
+  .shell main[data-scene="mesh"] > article {
+    padding-bottom: 8px;
+  }
+  .shell main[data-scene="mesh"] .workspace {
+    --panel-y: clamp(11px, 1.35dvh, 14px);
+    --row-height: clamp(30px, 3.45dvh, 34px);
+    --panel-gap: 14px;
+  }
+  .shell main[data-scene="mesh"] .panel > h2:has(.panel-title) {
+    margin-bottom: 8px;
+  }
+  .shell main[data-scene="mesh"] .summary-grid > div {
+    min-height: 108px;
+  }
+}
+
+/* Only add illustrations where a resting panel has room for them.
+   Hide them while editing and keep them out of the pointer/focus order. */
+.panel[data-art],
+.service-tile {
+  position: relative;
+  isolation: isolate;
+}
+.panel[data-art="router"] {
+  --art: url("./scenes/router.webp");
+}
+.panel[data-art="globe"] {
+  --art: url("./scenes/globe.webp");
+}
+.panel[data-art="uplink"] {
+  --art: url("./scenes/uplink.webp");
+}
+.panel[data-art="cluster"],
+.group-empty {
+  --art: url("./scenes/cluster.webp");
+}
+.panel[data-art]:where(:not([data-art="silicon"]))::after,
+.group-empty::before {
+  content: "";
+  pointer-events: none;
+  background: var(--art) center / contain no-repeat;
+  mix-blend-mode: multiply;
+  aspect-ratio: 1.5;
+}
+:root[data-theme="dark"] .panel[data-art]:not([data-art="silicon"])::after,
+:root[data-theme="dark"] .group-empty::before {
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(180deg) brightness(1.42) saturate(1.3);
+}
+.panel[data-art]:where(:not([data-art="silicon"]))::after {
+  position: absolute;
+  z-index: -1;
+  width: min(37%, 238px);
+  right: 3%;
+  bottom: 5%;
+  opacity: 0.92;
+}
+.panel[data-art="router"] #mesh-connection > .line {
+  justify-content: flex-start;
+  gap: 10px;
+  border: 0;
+}
+.panel[data-art="router"] #mesh-connection > .line > span {
+  min-width: 4em;
+}
+.panel[data-art="router"] #mesh-connection > .line > strong {
+  max-width: none;
+  text-align: left;
+}
+.panel[data-art="uplink"] .service-facts .info-card {
+  justify-content: flex-start;
+  gap: 14px;
+  width: fit-content;
+}
+.shell .panel .exit-hint {
+  max-width: 62%;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 9px 0;
+}
+@container (min-width: 435px) {
+  .panel[data-art="router"] #mesh-connection:not(:has(details[open])),
+  .panel[data-art="cluster"] > .line {
+    width: 63%;
+  }
+}
+.panel[data-art="router"]:has(details[open])::after {
+  display: none;
+}
+.panel[data-art="globe"]::after {
+  position: static;
+  display: block;
+  margin: auto 0 0 auto;
+  width: min(40%, 218px);
+}
+.group-empty {
+  gap: 3px;
+  min-height: 140px;
+  padding-bottom: 10px;
+}
+.group-empty::before {
+  display: block;
+  width: 154px;
+}
+.panel[data-art="silicon"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 0 48%;
+  background: url("./scenes/silicon.webp") right center / cover;
+  border-radius: inherit;
+  mask-image: linear-gradient(90deg, transparent, #0001 18%, #000c);
+}
+.panel[data-art="silicon"]:has(details[open])::after {
+  opacity: 0.22;
+}
+@media (max-width: 1350px) {
+  .panel[data-art="silicon"]::after {
+    opacity: 0.28;
+  }
+}
+@media (max-width: 1250px) {
+  .panel[data-art="cluster"]::after {
+    opacity: 0.16;
+  }
+}
+@media (min-width: 801px) and (max-width: 1199px), (max-width: 500px) {
+  .panel[data-art="router"]::after {
+    width: 30%;
+    bottom: 24%;
+    right: 2%;
+    opacity: 0.83;
+  }
+  .panel[data-art="router"] #mesh-connection > .line + .line {
+    width: 68%;
+  }
+  .panel[data-art="uplink"]::after {
+    bottom: 12%;
+  }
+}
+@media (max-width: 520px) {
+  .panel[data-art="globe"]::after {
+    display: none;
+  }
+  .panel:has(.remote-cidr) > .line {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-block: 10px;
+  }
+  .panel:has(.remote-cidr) > .line strong {
+    max-width: 100%;
+    text-align: left;
+  }
+  .panel:has(.remote-cidr) > .line .actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Service cards keep the photo in the title row, away from switches. */
+.shell .service-tools {
+  background-color: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: var(--depth);
+  border-radius: 13px;
+  padding: 9px 14px;
+}
+.service-tile[data-service="gateway"] {
+  --landscape: url("./scenes/grove.webp");
+}
+.service-tile[data-service="tailscale"] {
+  --landscape: url("./scenes/skyline.webp");
+}
+.service-tile[data-service="mihomo"] {
+  --landscape: url("./scenes/violet.webp");
+}
+.service-tile[data-service="dns"] {
+  --landscape: url("./scenes/sail.webp");
+}
+.service-tile[data-service="agent"] {
+  --landscape: url("./scenes/city.webp");
+}
+.service-tile[data-service="recovery"] {
+  --landscape: url("./scenes/beacon.webp");
+}
+.service-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  width: 59%;
+  height: 88px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--landscape) 80% 42% / cover;
+  mask-image:
+    linear-gradient(90deg, transparent, #0003 24%, #000 90%),
+    linear-gradient(#000 42%, transparent);
+  mask-composite: intersect;
+  opacity: 0.84;
+}
+:root[data-theme="dark"] .service-tile::before {
+  opacity: 0.63;
+}
+@media (max-width: 650px) {
+  .shell .service-tools {
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+  .service-tile::before {
+    width: 48%;
+    height: 76px;
+  }
+}

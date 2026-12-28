@@ -22,6 +22,20 @@ for a in amd64 arm64 armhf;do
   go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" -o "$target" "./cmd/$name"
   go version -m "$target" | grep -E 'GOARCH|GOARM|CGO_ENABLED'
  done
+ # Check the files embedded in each executable, including the console artwork.
+ python3 -I - "$d/usr/bin/560-gateway" <<'PY'
+from pathlib import Path
+import sys
+ui = Path("cmd/gateway/ui")
+binary = Path(sys.argv[1]).read_bytes()
+for scene in ("coast", "shores", "surf"):
+    image = Path("web/src/scenes", scene + ".webp").read_bytes()
+    if image not in binary:
+        sys.exit("Missing or stale console image: " + scene)
+for asset in ui.rglob("*"):
+    if asset.is_file() and asset.read_bytes() not in binary:
+        sys.exit("Console asset not embedded: " + str(asset))
+PY
  install -m 644 packaging/systemd/*.service "$d/usr/lib/systemd/system/"
  install -m 755 packaging/deb/* "$d/DEBIAN/"
  install -m 755 packaging/scripts/uninstall.sh packaging/update.sh "$lib/"
@@ -42,7 +56,7 @@ for a in amd64 arm64 armhf;do
  done < <(awk '$2 ~ /^v[0-9]/ {print $1,$2}' go.mod)
  cat > "$d/DEBIAN/control" <<EOF
 Package: 560-gateway
-Version: 1.0.0~alpha27
+Version: 1.0.0~alpha28
 Architecture: $a
 Section: net
 Priority: optional
@@ -52,7 +66,7 @@ Recommends: nftables, dnsmasq-base
 Description: 五六零人工智能网络平台 management console (alpha)
  Local administration for optional Tailscale and Mihomo services.
 EOF
- base=560-gateway_1.0.0~alpha27_$a
+ base=560-gateway_1.0.0~alpha28_$a
  dpkg-deb --root-owner-group -Zgzip -z5 --build "$d" "dist/$base.deb"
  dpkg-deb -f "dist/$base.deb" Architecture
  if [ -n "${GW560_SIGNING_KEY:-}" ]; then
@@ -61,16 +75,16 @@ EOF
   echo "请先归档旧签名";exit 1
  fi
 done
-(cd dist;sha256sum *_1.0.0~alpha27_*.deb *.sh components.lock.json mihomo.lock sbom.cdx.json >SHA256SUMS)
+(cd dist;sha256sum *_1.0.0~alpha28_*.deb *.sh components.lock.json mihomo.lock sbom.cdx.json >SHA256SUMS)
 mkdir -p dist/releases
 for edition in x86-64 armbian; do
- folder="560-gateway-1.0.0-alpha.27-$edition"
+ folder="560-gateway-1.0.0-alpha.28-$edition"
  dir="$tmp/$folder"
  mkdir "$dir"
  archs=(amd64)
  if [ "$edition" = armbian ];then archs=(armhf arm64);fi
  for arch in "${archs[@]}";do
-   base="560-gateway_1.0.0~alpha27_$arch.deb"
+   base="560-gateway_1.0.0~alpha28_$arch.deb"
    cp "dist/$base" "$dir/"
    if [ -f "dist/$base.sig" ];then cp "dist/$base.sig" "$dir/";fi
  done

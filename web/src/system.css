@@ -297,7 +297,7 @@
 }
 
 .service-tools,
-.service-tools h2,
+.service-tools > h2,
 .service-identity,
 .service-status,
 .service-status .actions,
@@ -312,7 +312,7 @@
   margin-bottom: 14px;
   justify-content: flex-end;
 }
-.service-tools h2 {
+.service-tools > h2 {
   margin-right: auto;
   font-size: 16px;
   font-weight: 650;
@@ -417,7 +417,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
-  .service-tools h2 {
+  .service-tools > h2 {
     display: none;
   }
   .service-tools {

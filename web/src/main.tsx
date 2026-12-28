@@ -1,8 +1,10 @@
+import { DataTable } from "./data-table";
 import { pages, sections, currentPage } from "./navigation";
 import { SiteList, type SiteDrafts } from "./site-list";
 import { PageHelp, EditToggle } from "./page-tools";
 import { OperationDialog } from "./operation-result";
 import { Summary } from "./summary";
+import { Panel } from "./panel";
 import { Routing, Meters } from "./routing";
 import { ChangeReview } from "./change-review";
 import { Badge, SwitchRow, meshState } from "./status";
@@ -23,15 +25,26 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
   PanelLeft,
+  PlugZap,
+  Route,
   Cpu,
   Sun,
   Moon,
   MemoryStick,
   HardDrive,
   Download,
-  Layers,
+  Clock3,
+  Cable,
+  Globe2,
+  Network,
+  Thermometer,
+  Gauge,
+  Waypoints,
+  ChevronDown,
+  ChevronRight,
+  ArrowDownLeft,
+  ArrowUpRight,
   LogOut,
   Menu,
   RefreshCw,
@@ -41,6 +54,8 @@ import { Button as B } from "./button";
 import "./style.css";
 import "./system.css";
 import { Entrance } from "./entrance";
+import "./coastal.css";
+import "./tide.css";
 
 type Data = Record<string, any>;
 let csrf = "";
@@ -73,7 +88,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
   const { site, defaults } = useSite();
   return (
     <div className="brand">
-      <Layers size={36} aria-hidden="true" />
+      <img src="/gateway.svg" width="46" height="40" alt="" />
       <span title={site.name}>
         {compact && site.name === defaults.name ? "五六零网关" : site.name}
       </span>
@@ -89,25 +104,6 @@ function Field({ label, icon, ...rest }: any) {
         <input required {...rest} />
       </div>
     </label>
-  );
-}
-function Panel({
-  title,
-  children,
-  action,
-}: {
-  title: string;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <section className="panel">
-      <h2>
-        {title}
-        {action}
-      </h2>
-      {children}
-    </section>
   );
 }
 function Line({ title, value }: { title: ReactNode; value: ReactNode }) {
@@ -232,7 +228,7 @@ function Overview({
             [
               "运行时间",
               "uptime",
-              Activity,
+              Clock3,
               s.uptime,
               (Math.floor(s.uptime / 3600) % 24) +
                 " 小时 " +
@@ -250,8 +246,9 @@ function Overview({
           );
           return (
             <InfoCard key={key}>
+              <i className="metric-art" aria-hidden="true" />
               <small>
-                <Icon size={17} aria-hidden="true" />
+                <Icon size={20} aria-hidden="true" />
                 {name}
               </small>
               <div className="metric-value">
@@ -306,8 +303,8 @@ function Overview({
           title="接口流量"
           action={
             <div className="rates">
-              <span>↓ 接收　{last ? fmt(last.rx) + "/s" : "—"}</span>
-              <span>↑ 发送　{last ? fmt(last.tx) + "/s" : "—"}</span>
+              <span>接收 <b>{last ? fmt(last.rx) + "/s" : "—"}</b></span>
+              <span>发送 <b>{last ? fmt(last.tx) + "/s" : "—"}</b></span>
             </div>
           }
         >
@@ -319,6 +316,8 @@ function Overview({
             </div>
             <svg
               className="chart"
+              role="img"
+              aria-label={`最近 ${seconds} 秒的接口接收与发送速率`}
               onPointerMove={(e) => {
                 const box = e.currentTarget.getBoundingClientRect();
                 setHover((e.clientX - box.left) / box.width);
@@ -327,11 +326,10 @@ function Overview({
               preserveAspectRatio="none"
             >
               {[0, 1, 2, 3, 4].map((n) => (
-                <path
-                  key={n}
-                  d={`M0 ${n * 36 + 6}H600`}
-                  stroke="var(--divider)"
-                />
+                <g key={n} stroke="var(--divider)">
+                  <path d={`M0 ${n * 36 + 6}H600`} vectorEffect="non-scaling-stroke" />
+                  <path d={`M${n * 150} 6V150`} vectorEffect="non-scaling-stroke" />
+                </g>
               ))}
               {(["rx", "tx"] as const).map((k, i) => {
                 const color = i ? "var(--upload)" : "var(--plot)";
@@ -343,8 +341,8 @@ function Overview({
                   <g key={k}>
                     <defs>
                       <linearGradient id={"traffic-" + k} x2="0" y2="1">
-                        <stop stopColor={color} stopOpacity=".32" />
-                        <stop offset="1" stopColor={color} stopOpacity=".01" />
+                        <stop stopColor={color} stopOpacity=".36" />
+                        <stop offset="1" stopColor={color} stopOpacity=".035" />
                       </linearGradient>
                     </defs>
                     {seq.length > 1 && (
@@ -365,7 +363,13 @@ function Overview({
                   </g>
                 );
               })}
+              {hoveredIndex !== null && (
+                <path d={`M${x(hoveredIndex, 600)} 6V150`} stroke="var(--muted)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+              )}
             </svg>
+            {seq.length < 2 && (
+              <span className="chart-wait" role="status">等待流量采样…</span>
+            )}
             {hoveredIndex !== null && (
               <div
                 className="traffic-tip"
@@ -384,7 +388,7 @@ function Overview({
             title={"非回环接口汇总 · 最近 " + seq.length + " 次采样"}
           >
             {seq.length < 2
-              ? "采集中…"
+              ? "接收与发送速率"
               : Array.from({ length: 5 }, (_, n) => {
                   const elapsed = Math.round(
                     ((s.time - windowSamples[1].time) * (4 - n)) / 4000,
@@ -399,24 +403,24 @@ function Overview({
         </Panel>
         <Panel title="服务状态">
           <ul className="card-grid facts service-facts">
-            <Fact title="异地组网">
+            <Fact title="异地组网" icon={Network}>
               <Badge>{meshState(mesh?.BackendState)}</Badge>
             </Fact>
-            <Fact title="Mihomo">
+            <Fact title="Mihomo" icon={Globe2}>
               {proxy?.disabled ? <Badge tone="neutral">未启用</Badge> : proxy?.Version || <Badge>未连接</Badge>}
             </Fact>
-            <Fact title="TUN 设备">
+            <Fact title="TUN 设备" icon={Cable}>
               <Badge>{s.tun ? "已检测" : "未检测"}</Badge>
             </Fact>
-            <Fact title="平均负载">{s.load?.join(" / ") || "无数据"}</Fact>
-            <Fact title="温度">
+            <Fact title="平均负载" icon={Gauge}>{s.load?.join(" / ") || "无数据"}</Fact>
+            <Fact title="温度" icon={Thermometer}>
               {s.temperature ? (
                 s.temperature.toFixed(1) + " °C"
               ) : (
                 <Badge tone="neutral">未检测</Badge>
               )}
             </Fact>
-            <Fact title="IPv4 转发">
+            <Fact title="IPv4 转发" icon={Waypoints}>
               <Badge>{s.forward ? "已开启" : "关闭"}</Badge>
             </Fact>
           </ul>
@@ -425,56 +429,43 @@ function Overview({
       <Panel title="网络接口">
         {s.interfaces?.length ? (
           <div className="interfaces" tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "接口",
-                    "状态",
-                    "IP 地址",
-                    "MAC 地址",
-                    "累计接收",
-                    "累计发送",
-                  ].map((l) => (
-                    <th key={l}>{l}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {s.interfaces.map((v: Data) => (
-                  <tr key={v.name}>
-                    <th scope="row">
-                      {v.name}
-                      {!!v.errors && (
-                        <div>
-                          <Badge tone="danger">收发错误 {v.errors} 次</Badge>
-                        </div>
-                      )}
-                    </th>
-                    <td>
-                      <div className="interface-status">
-                        <Badge>{v.up ? "已启用" : "已停用"}</Badge>
-                        {v.forward && <Badge>转发开启</Badge>}
+            <DataTable
+              headers="接口|状态|IP 地址|MAC 地址|累计接收|累计发送"
+              icons={{ 累计接收: ArrowDownLeft, 累计发送: ArrowUpRight }}
+            >
+              {s.interfaces.map((v: Data) => (
+                <tr key={v.name}>
+                  <th scope="row">
+                    {v.name}
+                    {!!v.errors && (
+                      <div>
+                        <Badge tone="danger">收发错误 {v.errors} 次</Badge>
                       </div>
-                    </td>
-                    <td>
-                      {v.ips?.[0] || "—"}
-                      {v.ips?.length > 1 && (
-                        <details className="more-ip">
-                          <summary>另 {v.ips.length - 1} 个地址</summary>
-                          {v.ips.slice(1).map((ip: string) => (
-                            <div key={ip}>{ip}</div>
-                          ))}
-                        </details>
-                      )}
-                    </td>
-                    <td>{v.mac || "—"}</td>
-                    <td>{fmt(v.rx)}</td>
-                    <td>{fmt(v.tx)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    )}
+                  </th>
+                  <td>
+                    <div className="interface-status">
+                      <Badge>{v.up ? "已启用" : "已停用"}</Badge>
+                      {v.forward && <Badge>转发开启</Badge>}
+                    </div>
+                  </td>
+                  <td>
+                    {v.ips?.[0] || "—"}
+                    {v.ips?.length > 1 && (
+                      <details className="more-ip">
+                        <summary>另 {v.ips.length - 1} 个地址</summary>
+                        {v.ips.slice(1).map((ip: string) => (
+                          <div key={ip}>{ip}</div>
+                        ))}
+                      </details>
+                    )}
+                  </td>
+                  <td>{v.mac || "—"}</td>
+                  <td>{fmt(v.rx)}</td>
+                  <td>{fmt(v.tx)}</td>
+                </tr>
+              ))}
+            </DataTable>
           </div>
         ) : (
           "无非回环接口"
@@ -662,6 +653,7 @@ function Console({ user }: { user: Data }) {
     dns &&
     (dns.error || !dns.Servers?.length || dns.Servers.some((v: Data) => !v.OK));
   const section = sections.find((s) => s.children.includes(page))!;
+  const scene = pages[section.children[0]].href.slice(1);
   function go(i: number) {
     if (currentPage() !== i) history.pushState(null, "", pages[i].href);
     setSaved(false);
@@ -1249,6 +1241,8 @@ function Console({ user }: { user: Data }) {
             <div className="pair">
               <Panel
                 title="连接配置"
+                icon={PlugZap}
+                art={connectionOpen ? undefined : "router"}
                 action={
                   admin && (
                     <>
@@ -1433,6 +1427,7 @@ function Console({ user }: { user: Data }) {
               </Panel>
               <Panel
                 title="子网与出口"
+                icon={Route}
                 action={
                   <>
                     <EditToggle
@@ -1497,6 +1492,12 @@ function Console({ user }: { user: Data }) {
                           }
                         />
                       )}
+                    {!policyOpen && live && (
+                      <>
+                        <Line title="接收远程路由" value={live.AcceptRoutes ? "开启" : "关闭"} />
+                        <Line title="接收尾网 DNS" value={live.AcceptDNS ? "开启" : "关闭"} />
+                      </>
+                    )}
                     {Object.entries(mesh?.RouteStates || {}).map(
                       ([r, state]) => (
                         <Line
@@ -1540,7 +1541,7 @@ function Console({ user }: { user: Data }) {
               </Panel>
             </div>{" "}
             {mesh?.BackendState === "Running" && (
-              <Panel title="远程子网">
+              <Panel title="远程子网" icon={Network}>
                 {!mesh.Settings?.AcceptRoutes && mesh.Settings && (
                   <p className="hint">请在「子网与出口」开启接收远程路由。</p>
                 )}
@@ -1548,7 +1549,7 @@ function Console({ user }: { user: Data }) {
                   <p className="hint">未收到远端 IPv4 子网。请检查异地网关是否在线、已发布网段，并在控制面核对审批和访问权限。</p>
                 )}
                 {mesh.RemoteSubnets?.map((r: Data) => (
-                  <Line key={r.CIDR + r.Peer} title={r.CIDR} value={
+                  <Line key={r.CIDR + r.Peer} title={<span className="remote-cidr">{r.CIDR}</span>} value={
                     <span className="actions">
                       {r.Node || r.Peer}
                       <Badge tone={r.Online ? "ok" : "neutral"}>{r.Online ? "在线" : "离线"}</Badge>
@@ -1616,6 +1617,7 @@ function Console({ user }: { user: Data }) {
             <div className="pair">
               <Panel
                 title="显式代理"
+                icon={Globe2}
                 action={
                   <EditToggle
                     label="显式代理"
@@ -1647,6 +1649,14 @@ function Console({ user }: { user: Data }) {
                         : "—"
                     }
                   />
+                )}
+                {!proxyOpen && p.Enabled && (
+                  <>
+                    <Line title="局域网访问" value={p.LAN ? "开启" : "关闭"} />
+                    {!!p.ControllerPort && <Line title="控制器端口" value={p.ControllerPort} />}
+                    {!!p.TProxyPort && <Line title="透明代理端口" value={p.TProxyPort} />}
+                    {!!p.ProxyDNS && !!p.DNSPort && <Line title="内核 DNS 端口" value={p.DNSPort} />}
+                  </>
                 )}
                 <div hidden={!proxyOpen}>
                   <form
@@ -1866,7 +1876,7 @@ function Console({ user }: { user: Data }) {
           </div>
         </div>
       </aside>
-      <main>
+      <main data-scene={scene}>
         <header>
           <button
             className="mobile"
@@ -1886,7 +1896,9 @@ function Console({ user }: { user: Data }) {
           </button>
           <span className="bar-divider" />
           <div className="breadcrumb">
-            {samples.at(-1)?.host && <span>{samples.at(-1)?.host}　/</span>}
+            {samples.at(-1)?.host && (
+              <><span>{samples.at(-1)?.host}</span><ChevronRight aria-hidden="true" /></>
+            )}
             <strong>{section.title}</strong>
           </div>
           <div className="host-status" role="status">
@@ -1936,7 +1948,7 @@ function Console({ user }: { user: Data }) {
           </button>
         </header>
         <article>
-          <div className="page-heading">
+          <div className="page-heading" data-scene={scene}>
             <div className="page-title">
               <h1>{section.title}</h1>
               <PageHelp key={page} page={page} title={pages[page].title} />
@@ -1971,17 +1983,21 @@ function Console({ user }: { user: Data }) {
               />
             )}
             {page === 0 && (
-              <select
-                aria-label="流量时间范围"
-                value={secondsShown}
-                onChange={(e) => setSecondsShown(Number(e.target.value))}
-              >
-                {[30, 60, 120].map((n) => (
-                  <option key={n} value={n}>
-                    最近 {n} 秒
-                  </option>
-                ))}
-              </select>
+              <div className="chart-range">
+                <Clock3 aria-hidden="true" />
+                <select
+                  aria-label="流量时间范围"
+                  value={secondsShown}
+                  onChange={(e) => setSecondsShown(Number(e.target.value))}
+                >
+                  {[30, 60, 120].map((n) => (
+                    <option key={n} value={n}>
+                      最近 {n} 秒
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden="true" />
+              </div>
             )}
           </div>
           {fault && <p className="alert">{fault}</p>}

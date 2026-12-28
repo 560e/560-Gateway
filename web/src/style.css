@@ -2,28 +2,25 @@
 :root {
   font-family:
     "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  --ink: #172439;
+  --ink: #132336;
   --surface: #f5f7fa;
   --card: white;
   --primary: #0857ef;
   --plot: #2275ec;
   --upload: #0bb39b;
-  --accent: #105fc7;
-  --soft: #e7f1ff;
+  --accent: #006c79;
+  --soft: #e4f5f4;
   --edge: #e0e6ef;
-  --wallpaper:
-    radial-gradient(#6a8eca25 0.85px, transparent 1px) center / 14px 14px,
-    radial-gradient(ellipse at center, #c9ddff, #edf3fc 76%);
   --divider: var(--edge);
   --secondary: #475973;
-  --muted: #60718b;
+  --muted: #586b83;
   --success: #06765c;
   --positive: #e2f8f0;
   --warning: #a54c14;
   --caution: #fff1e5;
   --danger: #b53244;
   --danger-bg: #ffe0df;
-  --sidebar: 216px;
+  --sidebar: clamp(210px, 16.2vw, 246px);
   --pad: clamp(16px, 2.3vw, 36px);
   color: var(--ink);
   background: var(--surface);
@@ -33,19 +30,16 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #101720;
-  --card: #192330;
+  --surface: #071520;
+  --card: #102331;
   --ink: #f1f6fc;
   --secondary: #c0cddd;
   --muted: #9bacbf;
-  --edge: #2b3a4c;
-  --accent: #7dbdff;
+  --edge: #263e4c;
+  --accent: #6adfdd;
   --plot: #51a6ff;
   --upload: #38d4bc;
-  --soft: #1e3957;
-  --wallpaper:
-    radial-gradient(#4e9bff40 0.8px, transparent 1px) center / 14px 14px,
-    radial-gradient(ellipse 62% 78% at center, #004ab5, #00183d 63%, #010716 92%);
+  --soft: #133c46;
   --success: #53d9af;
   --positive: #183730;
   --warning: #ffae78;
@@ -727,7 +721,7 @@ section,
   padding: var(--panel-y) var(--gutter);
   gap: 8px;
   box-shadow: none;
-  --series: var(--plot);
+
 }
 .metrics small,
 .metric-value {
@@ -758,18 +752,7 @@ section,
   height: 30px;
   max-width: 80px;
 }
-.metrics > li:nth-child(2) {
-  --series: var(--upload);
-}
-.metrics > li:nth-child(3) {
-  --series: #31a6df;
-}
-.metrics > li:nth-child(4) {
-  --series: #f4a341;
-}
-.metrics .spark {
-  color: var(--series);
-}
+
 @media (max-width: 1180px) {
   .metrics .info-card {
     padding: 15px 12px;
@@ -1085,21 +1068,13 @@ aside .brand {
   padding: 0 4px;
   letter-spacing: -0.4px;
 }
-aside .brand svg {
-  background: var(--primary);
-  border-radius: 11px;
-  color: white;
-  padding: 6px;
-}
+
 aside .brand span {
   max-height: 60px;
   overflow: auto;
   line-height: 1.4;
 }
 .legal {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   background: var(--surface);
   overflow-wrap: anywhere;
   min-width: 0;
@@ -1149,7 +1124,7 @@ hr {
   margin-block: 8px;
 }
 .brand,
-.brand svg {
+.brand img {
   flex-shrink: 0;
 }
 .filing {
@@ -2689,6 +2664,7 @@ body:has(.gw-dialog[open]) {
   padding-top: 10px;
 }
 .panel :is(#mesh-connection, #mesh-policy) {
+  align-items: stretch;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -2714,7 +2690,7 @@ body:has(.gw-dialog[open]) {
 .shell button[data-action="check"] { --tool-ink: #6540bb; }
 [data-theme="dark"] .shell button[data-action="refresh"] { --tool-ink: #5ee6bf; }
 [data-theme="dark"] .shell button[data-action="check"] { --tool-ink: #c5acff; }
-.shell :is(.workspace, header) button:is(.inline-flex, .edit-toggle, [aria-label="刷新"])[data-action] {
+.shell .workspace button:is(.inline-flex, .edit-toggle)[data-action] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2729,7 +2705,7 @@ body:has(.gw-dialog[open]) {
   white-space: nowrap;
   font-weight: 500;
 }
-.shell :is(.workspace, header) button[data-action]:hover:not(:disabled) {
+.shell .workspace button[data-action]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--tool-ink) 16%, var(--card));
   border-color: color-mix(in srgb, var(--tool-ink) 46%, var(--card));
 }
@@ -2737,9 +2713,4 @@ body:has(.gw-dialog[open]) {
   background: var(--surface);
   border-color: var(--edge);
   color: var(--muted);
-}
-.shell header button[data-action][aria-label="刷新"] {
-  padding: 0;
-  width: 32px;
-  height: 32px;
 }

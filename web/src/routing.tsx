@@ -1,3 +1,6 @@
+import { DataTable } from "./data-table";
+import { ChartNoAxesColumn, Route } from "lucide-react";
+import { Panel } from "./panel";
 import { countSites } from "./site-list";
 import { Badge } from "./status";
 import { pages } from "./navigation";
@@ -46,11 +49,11 @@ export function Routing({
     set(devices.map((d, j) => (i === j ? { ...d, ...change } : d)));
   }
   return (
-    <section className="panel">
-      <h2>
-        站点与设备分流
-        <EditToggle label="分流设置" open={editing} set={edit} />
-      </h2>
+    <Panel
+      title="站点与设备分流"
+      icon={Route}
+      action={<EditToggle label="分流设置" open={editing} set={edit} />}
+    >
       {!allowed && (
         <p className="alert">
           请先导入支持 UDP 的 VLESS 节点，并启用规则模式。
@@ -257,7 +260,7 @@ export function Routing({
           </B>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 export function Meters({
@@ -294,41 +297,29 @@ export function Meters({
     set(rates);
   }, [rows]);
   return (
-    <section className="panel">
-      <h2>设备流量排行</h2>
+    <Panel title="设备流量排行" icon={ChartNoAxesColumn}>
       {rows?.length ? (
         <>
           <div className="meter-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {["设备 IP", "入口", "上传", "下载", "总计", "当前速率"].map(
-                    (x) => (
-                      <th key={x}>{x}</th>
-                    ),
-                  )}
+            <DataTable headers="设备 IP|入口|上传|下载|总计|当前速率">
+              {rows.map((m) => (
+                <tr key={m.IP}>
+                  <td>{m.IP}</td>
+                  <td>{m.Source}</td>
+                  <td>{fmt(m.Upload)}</td>
+                  <td>{fmt(m.Download)}</td>
+                  <td>{fmt(m.Upload + m.Download)}</td>
+                  <td>
+                    {speeds[m.IP] != null ? fmt(speeds[m.IP]) + "/s" : "—"}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((m) => (
-                  <tr key={m.IP}>
-                    <td>{m.IP}</td>
-                    <td>{m.Source}</td>
-                    <td>{fmt(m.Upload)}</td>
-                    <td>{fmt(m.Download)}</td>
-                    <td>{fmt(m.Upload + m.Download)}</td>
-                    <td>
-                      {speeds[m.IP] != null ? fmt(speeds[m.IP]) + "/s" : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </DataTable>
           </div>
         </>
       ) : (
-        <p>暂无公网流量</p>
+        <p className="group-empty">暂无公网流量</p>
       )}
-    </section>
+    </Panel>
   );
 }

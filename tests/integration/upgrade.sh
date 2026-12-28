@@ -8,7 +8,7 @@ for x in net mnt; do [ "$(readlink /proc/self/ns/$x)" != "$(readlink /proc/1/ns/
 mount -t tmpfs tmpfs /var
 mount -t tmpfs tmpfs /run
 mkdir -p /var/lib/560-gateway/{web,agent,profile,dns} /run/560-gateway /run/systemd/system /var/lab
-cp dist/560-gateway_1.0.0~alpha27_amd64.deb dist/{SHA256SUMS,install.sh,upgrade.sh} /var/lab/
+cp dist/560-gateway_1.0.0~alpha28_amd64.deb dist/{SHA256SUMS,install.sh,upgrade.sh} /var/lab/
 cd /var/lab
 mkdir bin
 echo ready >/run/560-gateway/recovery
@@ -38,7 +38,7 @@ esac
 EOF
 cat >bin/dpkg-query <<'EOF'
 #!/bin/bash
-if [[ "$*" == *Status* ]];then echo 'install ok installed';else echo '1.0.0~alpha27';fi
+if [[ "$*" == *Status* ]];then echo 'install ok installed';else echo '1.0.0~alpha28';fi
 EOF
 printf '%s\n' '#!/bin/sh' 'echo "{\"ok\":true}"' > bin/curl
 printf '%s\n' '#!/bin/sh' 'echo "{\"status\":\"committed\"}"' > bin/560-gateway
@@ -51,7 +51,7 @@ mount -t tmpfs tmpfs /etc
 mkdir /etc/560-gateway
 echo original >/etc/560-gateway/lan-name
 echo 'PRETTY_NAME=LAB' >/etc/os-release
-deb=560-gateway_1.0.0~alpha27_amd64.deb
+deb=560-gateway_1.0.0~alpha28_amd64.deb
 sha=$(sha256sum "$deb" | cut -d' ' -f1)
 openssl genrsa -out /run/key 2048 2>/dev/null
 openssl rsa -in /run/key -pubout -out /etc/560-gateway/release.pub 2>/dev/null

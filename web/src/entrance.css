@@ -1,256 +1,206 @@
-#root:has(> .entrance) {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background: var(--wallpaper);
-}
+/* Full-bleed coastline, with a separate readable surface for credentials. */
 .entrance {
-  --action: var(--primary);
-  --focus: #0879f3;
-  --rim: #c0cfe5;
-  --field-border: #bfccdd;
-  --field-fill: white;
-  --inset: clamp(26px, 3.2vw, 48px);
-  display: grid;
-  grid-template-columns: 54% 46%;
-  width: min(1152px, 93vw);
-  margin-block: 24px;
-  border: 1px solid var(--rim);
-  border-radius: 22px;
-  background: var(--card);
-  box-shadow: 0 24px 74px #001e521c;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-[data-theme="dark"] .entrance {
-  --rim: #507299;
-  --field-border: #435773;
-  --field-fill: #101b2d;
-  --focus: #42a6ff;
-  --muted: #a0b1c9;
-  --secondary: #b1c6e1;
-  background: #0b1423;
-  box-shadow:
-    0 24px 84px #00071480,
-    0 0 80px #0066ff29;
-}
-[data-custom-color] .entrance {
   --focus: var(--accent);
-}
-.entrance section {
-  display: flex;
-  flex-direction: column;
+  --horizon: clamp(42px, 7.4vw, 150px);
   position: relative;
   isolation: isolate;
-  padding-top: var(--inset);
-  background: #020714;
-  color: white;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(396px, 33.5vw, 468px);
+  column-gap: 5vw;
+  min-height: 100dvh;
+  padding-inline: var(--horizon);
+  background-color: #042d38;
+  overflow-wrap: anywhere;
 }
-.entrance .brand,
-.gateway-copy {
-  padding-inline: var(--inset);
-}
-.entrance .brand {
-  font-size: clamp(16px, 1.8vw, 24px);
-  letter-spacing: 0;
-  font-weight: 700;
-}
-.entrance .brand svg {
-  color: #149aff;
-  background: none;
-  padding: 0;
-  border-radius: 0;
-  stroke-width: 2.4;
-  width: 1.55em;
-  height: 1.55em;
-}
-.gateway-copy {
-  margin-block: auto;
-  padding-top: clamp(22px, 2.8vw, 40px);
-}
-.gateway-copy h1 {
-  font-size: clamp(30px, 3.6vw, 48px);
-  line-height: 1.28;
-  font-weight: 750;
-  letter-spacing: 0;
-}
-.gateway-copy h1 span {
-  color: #34bcff;
-}
-.gateway-copy p {
-  font-size: clamp(14px, 1.38vw, 18px);
-  margin: 10px 0 0;
-  color: #c7daf0;
-  letter-spacing: 0.07em;
+.gateway-art,
+.gateway-art::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .gateway-art {
-  width: 100%;
-  margin-top: -4%;
-  background: url("./gateway-560.webp") center / cover;
-  mask-image: linear-gradient(transparent, black 20%);
-  pointer-events: none;
   z-index: -1;
+  background: url("./scenes/coast.webp") 42% 52% / cover no-repeat;
 }
-.gateway-art path,
-.gateway-art circle {
-  opacity: 0;
+.gateway-art::after {
+  content: "";
+  background:
+    linear-gradient(0deg, #011b27b8, transparent 14%),
+    linear-gradient(110deg, #02182c6b, transparent 60%);
+}
+.entrance section {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  padding: clamp(24px, 6dvh, 70px) 0 clamp(18px, 4dvh, 40px);
+  color: white;
+}
+.entrance .brand {
+  font-size: clamp(19px, 1.65vw, 26px);
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+.entrance .brand img {
+  width: 2.2em;
+  flex: none;
+}
+.gateway-copy {
+  align-self: start;
+  padding-block: clamp(45px, 16dvh, 230px) 42px;
+  text-shadow: 0 2px 16px #011e28a8;
+}
+.gateway-copy h1 {
+  font-size: clamp(38px, 4.55vw, 84px);
+  line-height: 1.3;
+  letter-spacing: 0.035em;
+  font-weight: 750;
+  text-wrap: balance;
+}
+.gateway-copy h1 span {
+  color: #ffe0a0;
+  white-space: nowrap;
+}
+.gateway-copy p {
+  margin: 18px 0 0 3px;
+  color: #eafcfb;
+  font-size: clamp(15px, 1.38vw, 24px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-wrap: pretty;
 }
 .entrance section small {
-  margin-top: -10%;
-  padding: 10px var(--inset) 22px;
-  color: #d3e2f7;
-  text-shadow: 0 1px 5px #000;
+  color: #fff;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 4px #001922;
 }
 .entrance main {
-  display: grid;
-  place-items: center;
-  padding: 44px clamp(24px, 3vw, 46px);
-}
-.entrance form {
-  width: 100%;
+  align-self: center;
   min-width: 0;
+  border-radius: 26px;
+  padding: clamp(30px, 3.4vw, 54px) clamp(26px, 3.15vw, 46px);
+  margin-block: 38px;
+  background: #ffffffed;
+  border: 1px solid #fff9;
+  box-shadow:
+    0 25px 80px #001f3345,
+    inset 0 1px #fffa;
+  backdrop-filter: blur(22px);
+}
+[data-theme="dark"] .entrance main {
+  background: #061e2ada;
+  border-color: #dbfffa3d;
+  box-shadow:
+    0 25px 80px #00111d66,
+    inset 0 1px #ffffff16;
+  --focus: #65dfd5;
+  --edge: #426372;
+  --card: #0a2633;
 }
 .entrance form h1 {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: clamp(24px, 2.35vw, 32px);
+  font-size: clamp(25px, 2vw, 32px);
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.025em;
 }
 .entrance form h1 svg {
+  width: 1.18em;
+  height: 1.18em;
   color: var(--focus);
-  width: 1.24em;
-  height: 1.24em;
 }
 .entrance form h1 + p {
-  font-size: 15px;
-  margin: 6px 0 28px;
+  margin: 9px 0 28px;
+  letter-spacing: 0.02em;
 }
 .credential {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--field-border);
-  background: var(--field-fill);
-  border-radius: 10px;
-  margin-top: 16px;
-  transition:
-    border-color 160ms,
-    box-shadow 160ms;
+  position: relative;
+  margin-top: 19px;
 }
 .credential label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-width: 110px;
-  flex-shrink: 0;
-  margin: 0;
-  padding-inline: 16px;
-  font-size: 15px;
+  margin: 0 0 7px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
-  border-right: 1px solid var(--field-border);
-  cursor: text;
+}
+.credential label svg {
+  position: absolute;
+  bottom: 16px;
+  left: 15px;
+  color: var(--muted);
+  pointer-events: none;
 }
 .credential input:not([type="checkbox"]) {
-  margin: 0;
-  height: 50px;
-  flex: 1;
-  padding: 0 14px;
+  background: var(--card);
+  padding: 0 44px;
   font-size: 15px;
-  border: 0;
-  box-shadow: none;
-  outline: none;
-  background: var(--field-fill);
+  height: 52px;
+  border-radius: 11px;
+  box-shadow: 0 2px 4px #00131e05;
 }
 .credential input::-ms-reveal {
   display: none;
 }
 .credential button {
+  position: absolute;
   display: grid;
   place-items: center;
-  flex: 0 0 46px;
+  width: 44px;
   height: 44px;
-  border-radius: 8px;
+  bottom: 4px;
+  right: 4px;
+  border-radius: 9px;
   color: var(--secondary);
-}
-.credential:focus-within {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 17%, transparent);
 }
 .credential:focus-within label svg,
 .credential button:hover {
   color: var(--focus);
 }
+.credential input:not([type="checkbox"]):focus {
+  border-color: var(--focus);
+  outline: 3px solid color-mix(in srgb, var(--focus) 19%, transparent);
+}
 .entrance form small {
   display: block;
-  margin-top: 6px;
+  margin: 6px 0 4px;
 }
 .entrance code {
   font-size: 12px;
-  padding: 8px 12px;
-  margin-top: 4px;
+  padding: 8px 10px;
 }
 .entrance .primary {
   width: 100%;
-  height: 54px;
-  margin-top: 24px;
+  height: 52px;
+  margin-top: 28px;
   font-size: 17px;
   font-weight: 600;
   gap: 12px;
-  background: var(--action);
-  border-radius: 10px;
+  background: var(--action-fill);
+  box-shadow: 0 8px 18px #003c5430;
+  border-radius: 11px;
   transition:
-    background-color 180ms,
-    box-shadow 180ms,
-    transform 180ms;
+    filter 0.2s,
+    transform 0.2s;
 }
-.entrance .primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--action), black 8%);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--action) 32%, transparent);
+.entrance .primary:hover:enabled {
+  background: var(--action-fill);
+  filter: brightness(1.09);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .entrance {
-    animation: gateway-enter 440ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .gateway-art path {
-    stroke-dasharray: 7 105;
-    filter: drop-shadow(0 0 6px #1adfff);
-    animation: gateway-packet 3.6s linear infinite;
-  }
-  .gateway-art path:nth-child(even) {
-    animation-delay: -1.8s;
-  }
-  .gateway-art path:nth-child(3n) {
-    animation-delay: -0.8s;
-    animation-duration: 2.9s;
-  }
-  .gateway-art path:nth-child(n + 5) {
-    animation-direction: reverse;
-  }
-  .gateway-art circle {
-    animation: gateway-light 2.2s ease-in-out infinite;
-    filter: drop-shadow(0 0 10px cyan);
-  }
-  .gateway-art circle:nth-child(2) {
-    animation-delay: -1.7s;
-  }
-  .gateway-art circle:last-child {
-    animation-delay: -1.2s;
+  .entrance main,
+  .gateway-copy {
+    animation: gateway-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .entrance .primary svg {
-    transition: transform 180ms;
+    transition: transform 0.18s;
   }
-  .entrance .primary:hover svg {
+  .entrance .primary:hover:enabled svg {
     transform: translateX(4px);
   }
   .entrance .primary:active {
     transform: scale(0.99);
   }
   .entrance .primary:disabled svg {
-    animation: gateway-spin 950ms linear infinite;
+    animation: gateway-spin 0.95s linear infinite;
   }
 }
 @keyframes gateway-enter {
@@ -259,101 +209,97 @@
     transform: translateY(12px);
   }
 }
-@keyframes gateway-packet {
-  0% {
-    stroke-dashoffset: 8;
-    opacity: 0;
-  }
-  9%,
-  40% {
-    opacity: 1;
-  }
-  52%,
-  100% {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-}
-@keyframes gateway-light {
-  0%,
-  26%,
-  46%,
-  100% {
-    opacity: 0;
-  }
-  14%,
-  35% {
-    opacity: 1;
-  }
-}
 @keyframes gateway-spin {
   to {
-    transform: rotate(1turn);
+    transform: rotate(360deg);
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1030px) {
   .entrance {
-    grid-template-columns: 48% 52%;
+    --horizon: 4.5vw;
+    grid-template-columns: minmax(0, 1fr) min(45vw, 400px);
+    column-gap: 3vw;
   }
-  .credential label {
-    font-size: 14px;
-    min-width: 90px;
-    gap: 6px;
-    padding-inline: 10px;
+  .gateway-copy h1 {
+    font-size: 4.8vw;
   }
-  .credential input:not([type="checkbox"]) {
-    padding-inline: 10px;
-    font-size: 16px;
+  .gateway-copy p {
+    letter-spacing: 0.05em;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .entrance {
-    display: block;
-    width: min(94vw, 460px);
-    margin-block: 14px;
-    border-radius: 18px;
-    --inset: 20px;
+    grid-template-columns: minmax(0, min(100%, 438px));
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    justify-content: center;
+    padding: clamp(22px, 5dvh, 64px) 5vw 20px;
+  }
+  .entrance section {
+    display: contents;
+  }
+  .entrance .brand {
+    font-size: clamp(16px, 4.4vw, 20px);
+    gap: 9px;
+  }
+  .entrance .brand img {
+    width: 2em;
   }
   .gateway-copy {
-    display: none;
+    padding: 30px 0 clamp(106px, calc(68dvh - 365px), 260px);
+  }
+  .gateway-copy h1 {
+    font-size: clamp(30px, 9.3vw, 42px);
+  }
+  .gateway-copy p {
+    margin: 6px 0 0;
+    font-size: 14px;
   }
   .gateway-art {
-    width: 100%;
-    margin: -12px auto 0;
+    bottom: auto;
+    height: clamp(396px, 56dvh, 630px);
+    background-position: 32% center;
+    mask-image: linear-gradient(black 78%, transparent);
   }
   .entrance section small {
-    padding-block: 6px 12px;
-    font-size: 11px;
+    grid-row: 4;
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12px;
   }
   .entrance main {
-    padding: 26px var(--inset) 30px;
+    grid-row: 3;
+    padding: 26px clamp(18px, 6vw, 32px);
+    margin: 0;
+    border-radius: 20px;
+  }
+  .entrance form h1 {
+    font-size: 23px;
   }
   .entrance form h1 + p {
-    font-size: 14px;
-    margin-bottom: 20px;
+    margin: 4px 0 20px;
+  }
+  .credential input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+  .credential {
+    margin-top: 14px;
   }
   .entrance .primary {
-    margin-top: 18px;
-    height: 50px;
+    margin-top: 22px;
   }
 }
-@media (max-width: 720px) and (max-height: 660px) {
+@media (max-width: 760px) and (max-height: 740px) {
   .gateway-art {
-    display: none;
+    height: 340px;
+  }
+  .gateway-copy {
+    padding: 14px 0 82px;
+  }
+  .entrance {
+    padding-block: 18px;
   }
   .entrance section small {
-    margin: 0;
-  }
-}
-@media (max-width: 375px) {
-  .entrance {
-    --inset: 14px;
-  }
-  .credential label svg {
-    display: none;
-  }
-  .credential label {
-    min-width: 64px;
-    justify-content: flex-end;
+    margin-top: 14px;
   }
 }

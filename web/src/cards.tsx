@@ -1,4 +1,5 @@
 import type { PointerEvent, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
 function tiltCard(event: PointerEvent<HTMLLIElement>) {
   if (
@@ -38,14 +39,19 @@ export function InfoCard({
 
 export function Fact({
   title,
+  icon: Icon,
   children,
 }: {
   title: string;
+  icon?: LucideIcon;
   children: ReactNode;
 }) {
   return (
     <InfoCard>
-      <small>{title}</small>
+      <small>
+        {Icon && <Icon size={17} aria-hidden="true" />}
+        {title}
+      </small>
       <strong>{children ?? "—"}</strong>
     </InfoCard>
   );

@@ -13,29 +13,6 @@ import { Button } from "./button";
 import { Copyright, useSite } from "./site";
 import "./entrance.css";
 
-// The traces and LEDs use the same coordinate space as the hardware artwork.
-export function GatewayArt() {
-  return (
-    <svg className="gateway-art" viewBox="0 0 1536 1024" aria-hidden="true">
-      <g fill="none" stroke="white" strokeWidth="6" strokeLinecap="round">
-        <path pathLength="100" d="M0 195L282 331" />
-        <path pathLength="100" d="M1536 281L1307 331L1304 339L1232 353" />
-        <path pathLength="100" d="M0 486L180 450L214 456L271 490" />
-        <path pathLength="100" d="M1317 550L1387 533L1424 493L1536 466" />
-        <path pathLength="100" d="M495 718L410 740L364 785L0 884" />
-        <path pathLength="100" d="M920 701L1055 777L1056 824L1396 1024" />
-        <path pathLength="100" d="M1536 916L1334 806L1199 785L1010 683" />
-        <path pathLength="100" d="M0 772L264 706L300 673L399 649" />
-      </g>
-      <g fill="white">
-        <circle cx="1158" cy="592" r="7" />
-        <circle cx="1193" cy="584" r="7" />
-        <circle cx="1227" cy="576" r="7" />
-      </g>
-    </svg>
-  );
-}
-
 const credentials = {
   Username: { Icon: User, label: "用户名" },
   Password: { Icon: LockKeyhole, label: "密码" },
@@ -115,6 +92,7 @@ export function Entrance({
   }
   return (
     <div className="entrance">
+      <div className="gateway-art" aria-hidden="true" />
       <section>
         {children}
         <div className="gateway-copy">
@@ -130,7 +108,7 @@ export function Entrance({
           </h1>
           {site.description && <p>{site.description}</p>}
         </div>
-        <GatewayArt />
+
         <small>
           <Copyright />
         </small>
