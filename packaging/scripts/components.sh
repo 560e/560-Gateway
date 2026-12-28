@@ -4,6 +4,16 @@ set -euo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]]
+# Run both installers independently, including on upgrades from single-component builds.
+case ${1:-both} in
+  both)
+    result=0
+    bash ./components.sh proxy-only || { echo '代理组件未就绪，可用 560 7 重试' >&2; result=1; }
+    bash ./components.sh tailscale-only || { echo '组网组件未就绪，可用 560 8 重试' >&2; result=1; }
+    exit "$result" ;;
+  proxy-only|tailscale-only) ;;
+  *) exit 1 ;;
+esac
 arch=$(dpkg --print-architecture)
 case "$arch" in amd64|arm64|armhf) ;; *) exit 1;; esac
 work=$(mktemp -d /var/tmp/gw560-components.XXXXXXXX)
@@ -26,12 +36,15 @@ PY
   echo "$sha  $work/$1" | sha256sum -c -
 }
 
-bin=/usr/lib/560-gateway/mihomo
-if [[ ! -x "$bin" ]]; then
-  fetch mihomo
-  bash mihomo.sh "$work/mihomo"
+if [[ $1 == proxy-only ]]; then
+  bin=/usr/lib/560-gateway/mihomo
+  if [[ ! -x "$bin" ]]; then
+    fetch mihomo
+    bash mihomo.sh "$work/mihomo"
+  fi
+  "$bin" -v
+  exit 0
 fi
-"$bin" -v
 
 cli=/usr/local/bin/tailscale
 daemon=/usr/local/sbin/tailscaled

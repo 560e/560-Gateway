@@ -7,7 +7,7 @@ import { Routing, Meters } from "./routing";
 import { ChangeReview } from "./change-review";
 import { Badge, SwitchRow, meshState } from "./status";
 import { MeshExit } from "./mesh-exit";
-import { MeshImport } from "./mesh-import";
+import { MeshImport, type Parsed as MeshCommand } from "./mesh-import";
 import { Fact, InfoCard } from "./cards";
 import type { MeshDraft } from "./enrollment";
 import { SiteProvider, Copyright, useSite, type Site } from "./site";
@@ -403,7 +403,7 @@ function Overview({
               <Badge>{meshState(mesh?.BackendState)}</Badge>
             </Fact>
             <Fact title="Mihomo">
-              {proxy?.Version || <Badge>未连接</Badge>}
+              {proxy?.disabled ? <Badge tone="neutral">未启用</Badge> : proxy?.Version || <Badge>未连接</Badge>}
             </Fact>
             <Fact title="TUN 设备">
               <Badge>{s.tun ? "已检测" : "未检测"}</Badge>
@@ -537,13 +537,14 @@ function Setup({
         </>
       ) : (
         <>
-          <p>按需配置各模块</p>
+          <p>不配置时沿用本机网络。只需组网，登录 Tailscale 即可。只需代理，导入节点并启用代理即可。两项可以同时使用。</p>
           <div className="actions">
-            {["异地组网", "显式代理", "旁路与 DNS"].map((v, i) => (
-              <B key={v} onClick={() => go([1, 2, 5][i])}>
+            {["异地组网", "导入代理节点", "显式代理", "旁路与 DNS"].map((v, i) => (
+              <B key={v} onClick={() => go([1, 4, 2, 5][i])}>
                 {v}
               </B>
             ))}
+            <B variant="outline" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>暂不配置</B>
           </div>
         </>
       )}
@@ -794,10 +795,18 @@ function Console({ user }: { user: Data }) {
                   : {}),
     };
     async function load() {
+      let proxyDisabled = false;
       for (const k in paths) {
         if (!live) return;
         try {
+          if (proxyDisabled && paths[k].startsWith("proxy/")) {
+            if (!saving.current) set((d) => ({ ...d, [k]: k === "proxy" ? { disabled: true } : null }));
+            continue;
+          }
           const v = await api(paths[k]);
+          if (k === "change") {
+            proxyDisabled = !v.proxy?.settings?.Enabled && v.status !== "awaiting_confirm";
+          }
           if (live && !saving.current) set((d) => ({ ...d, [k]: v }));
         } catch {
           if (live && !saving.current) set((d) => ({ ...d, [k]: null }));
@@ -1049,8 +1058,8 @@ function Console({ user }: { user: Data }) {
       });
     else loadPolicy(value);
   };
-  function saveProfile(v: Data) {
-    const Policy = imported
+  function saveProfile(v: Data, draft?: MeshDraft) {
+    const Policy = draft !== undefined ? (Object.keys(draft).length ? draft : undefined) : imported
       ? {
           ...imported,
           Routes:
@@ -1074,25 +1083,34 @@ function Console({ user }: { user: Data }) {
       "PUT",
     );
   }
-  async function connectMesh(saveFirst = false) {
+  async function connectMesh(saveFirst = false, command?: MeshCommand) {
     if (!connection.current || !mesh?.Managed) return;
-    const v = Object.fromEntries(new FormData(connection.current)) as Record<
-      string,
-      string
-    >;
+    const v: Data = command?.connection ?? Object.fromEntries(new FormData(connection.current));
+    const server = v.Server.trim().replace(/\/$/, "");
+    const approve = server && server !== mesh.AuthorizedServer;
+    if (mesh.ControlPinned && server !== mesh.AuthorizedServer) {
+      markFailed(true);
+      say("设备已锁定其他控制面，请核对接入命令");
+      return;
+    }
     if (
-      (!v.Force && (mesh.BackendState !== "Running" || (profile?.Server ?? "") === v.Server)) || confirm(
-        (saveFirst ? "将保存配置并连接 " : "即将连接 ") +
-          (v.Server || "官方 Tailscale") +
-          "。" +
+      command || (!approve && !v.Force && (mesh.BackendState !== "Running" || (profile?.Server ?? "") === server)) || confirm(
+        (approve ? "确认授权并连接 " : "即将连接 ") +
+          (server || "官方 Tailscale") +
+          "。" + (approve ? "请确认此地址可信，预授权密钥将发送给该控制面。" : "") +
           (v.Force ? "将强制重新认证。" : "") +
-          "可能中断当前连接，已准备独立管理入口？",
+          (mesh.BackendState === "Running" ? "可能中断当前组网连接。" : ""),
       )
     ) {
-      const saved = saveFirst ? await saveProfile(v) : profile;
+      const saved = saveFirst ? await saveProfile(v, command?.policy) : profile;
       if (saveFirst && !saved?.Revision) return;
+      if (command) {
+        loadPolicy(saved.Policy);
+        editPolicy(!!saved.Policy);
+      }
       const connected = await run("mesh/connect", {
-        Server: v.Server.trim().replace(/\/$/, ""),
+        Server: server,
+        AuthorizeServer: approve ? server : undefined,
         Key: saveFirst ? "" : v.Key,
         Hostname: v.Hostname,
         Settings: { Tags: split(v.Tags) },
@@ -1584,7 +1602,7 @@ function Console({ user }: { user: Data }) {
           <>
             <Summary
               rows={[
-                ["运行版本", data.proxy?.Version, "Mihomo"],
+                ["运行版本", data.proxy?.disabled ? "未启用" : data.proxy?.Version, "Mihomo"],
                 ["配置节点", c?.proxy?.nodes],
                 ["当前连接", data.traffic?.count],
                 [
@@ -1946,6 +1964,10 @@ function Console({ user }: { user: Data }) {
                 target={connection}
                 disabled={busy || !!pending}
                 onPolicy={onImport}
+                authorized={mesh?.AuthorizedServer}
+                pinned={mesh?.ControlPinned}
+                running={mesh?.BackendState === "Running"}
+                connect={mesh?.Managed ? (result) => void connectMesh(true, result) : undefined}
               />
             )}
             {page === 0 && (
@@ -2084,12 +2106,14 @@ function App() {
       ) : (
         <Entrance
           initialized={!!init}
-          authenticate={async (data) => {
+          authenticate={async (data,setup) => {
             const session = await api(
-              init ? "auth/login" : "setup/initialize",
+              setup ? "setup/initialize" : "auth/login",
               data,
             );
-            done({ ...session, first: !init });
+            if(session.mustChange) return true;
+            done({ ...session, first: setup });
+            return false;
           }}
         >
           <Brand />

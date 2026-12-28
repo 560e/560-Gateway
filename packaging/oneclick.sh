@@ -3,16 +3,28 @@
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 fail() { echo "安装停止：$*" >&2; exit 1; }
+install_deps() {
+  # Only retry acquisition. Never replay a failed dpkg configuration step.
+  if ! apt-get --download-only --no-remove -y install "$@"; then
+    echo '依赖下载失败，正在刷新 APT 索引并重试一次…' >&2
+    apt-get update || { echo '软件源更新失败，请检查网络、系统时间和 APT 源。' >&2; return 1; }
+  fi
+  apt-get --no-remove -y install "$@"
+}
 upgrade=0
 check=0
 components=1
+lan_name=
 for arg in "$@";do
   case "$arg" in
     --upgrade) upgrade=1 ;;
     --check) check=1 ;;
-    --with-mihomo) components=1 ;;
     --skip-components) components=0 ;;
-    --help|-h) echo 'sudo bash 560-install.run [--upgrade] [--check] [--skip-components]';exit 0 ;;
+    --with-mihomo|--both) : ;;
+    --lan-name=*)
+      lan_name=${arg#*=}
+      [[ $lan_name =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || fail "主机名格式无效" ;;
+    --help|-h) echo 'sudo bash 560-install.run [--upgrade] [--check] [--skip-components] [--lan-name=560getway]';exit 0 ;;
     *) fail "未知选项 $arg" ;;
   esac
 done
@@ -30,7 +42,7 @@ case "$arch" in
   arm64|armhf) edition=Armbian; offset=@X_SIZE@; size=@A_SIZE@; sum=@A_HASH@ ;;
   *) fail "不支持的架构 $arch" ;;
 esac
-echo "五六零网关 @VERSION@ · $edition · $arch"
+echo "五六零网关 @VERSION@ · $edition · $arch · 安装器修订 1"
 exec 9>/run/560-gateway-install.lock
 flock -n 9 || fail "其他安装任务正在运行"
 [[ $(df -Pk /var/tmp | awk 'END{print $4}') -gt 245760 ]] || fail "/var/tmp 可用空间需超过 240 MiB"
@@ -62,7 +74,7 @@ if [[ "$state" == 'install ok installed' ]];then
         if [[ -f "$cache/$old.sig" ]];then cp "$cache/$old.sig" .;fi
       else
         [[ ! -e /etc/560-gateway/release.pub ]] || fail "需提供原签名包，使用 upgrade.sh"
-        command -v dpkg-repack >/dev/null || apt-get --no-remove -y install dpkg-repack
+        command -v dpkg-repack >/dev/null || install_deps dpkg-repack
         dpkg-repack 560-gateway
       fi
       test -s "$old" || fail "旧版本备份失败"
@@ -78,10 +90,10 @@ else
   if (( !check ));then
     export DEBIAN_FRONTEND=noninteractive
     deps=(iproute2 nftables dnsmasq-base curl ca-certificates openssl python3)
-    if ! apt-get -s --no-remove install "./$deb" "${deps[@]}" >/dev/null 2>&1;then
-      apt-get update || fail "软件源更新失败，请检查 DNS 和网络"
-    fi
-    apt-get --no-remove -y install "./$deb" "${deps[@]}" || fail "安装失败，请检查 apt 输出"
+    # Let _apt traverse the staging directory and read only the public package.
+    chmod 0711 "$work"
+    chmod 0644 "$deb"
+    install_deps "./$deb" "${deps[@]}" || fail "安装失败，请检查上方 APT 报错"
   fi
 fi
 if (( check ));then echo "系统与安装包校验通过，未执行安装";exit 0;fi
@@ -103,13 +115,30 @@ if [[ "$state" != 'install ok installed' || "$current" != '@DEB_VERSION@' ]];the
   if [[ -f "$deb.sig" ]];then install -m 0600 "$deb.sig" "$cache/$deb.sig";fi
   sha256sum "$deb" > "$cache/$deb.sha256"
 fi
-echo '管理服务正常。请在管理电脑上建立 SSH 隧道，然后访问 http://127.0.0.1:56080'
+if [[ -z "$state" && -s /var/lib/560-gateway/web/setup.token && ! -e /var/lib/560-gateway/web/access.json ]]; then
+  if [[ -z "$lan_name" && "$arch" == armhf ]] && grep -iq onecloud /proc/device-tree/model /etc/armbian-release 2>/dev/null; then
+    lan_name=560getway
+  fi
+  if [[ -n "$lan_name" ]]; then
+    echo "$lan_name" >/etc/560-gateway/lan-name
+    systemctl restart 560-gateway
+    if install_deps avahi-daemon && hostnamectl set-hostname "$lan_name" && systemctl enable --now avahi-daemon && systemctl restart avahi-daemon; then
+      echo "同一局域网：https://$lan_name.local:56080 （支持 mDNS 的终端）"
+    else
+      echo '本地域名设置失败，请使用 IP 或 SSH 隧道。' >&2
+    fi
+  fi
+fi
+echo '本机管理入口（SSH 隧道） http://127.0.0.1:56080'
 echo 'ssh -N -L 56080:127.0.0.1:56080 用户名@网关IP'
 if [[ -s /var/lib/560-gateway/web/setup.token ]];then
   echo '首次初始化令牌请在网关执行 sudo cat /var/lib/560-gateway/web/setup.token'
 fi
 if (( components ));then
-  bash components.sh || fail "网关已安装，组件安装未完成。解决下载或服务问题后重新执行即可补装"
+  bash components.sh || fail "网关已安装，部分组件未就绪。执行 560 14 查看入口，560 9 重试补装"
+  echo '组网和代理可分别配置。新设备未配置时沿用本机网络。'
 fi
+echo '执行 sudo 560 打开终端菜单，sudo 560 14 查看管理地址和登录信息。'
+if [[ -t 1 && -s /var/lib/560-gateway/web/setup.token && -x /usr/bin/560 ]];then 560 14;fi
 exit 0
 # __560_ARCHIVES__

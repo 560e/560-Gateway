@@ -326,7 +326,7 @@ func (s *Server) restoreAccess() error {
 	if s.https != nil {
 		return nil
 	}
-	b, err := os.ReadFile(s.dir+"/access.json")
+	b, err := os.ReadFile(s.dir + "/access.json")
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -434,6 +434,7 @@ func ValidLegacyBackup(b Backup, checksum string) bool {
 }
 
 func (s *Server) serveAccess(a Access, pair tls.Certificate, prefixes []netip.Prefix) (*http.Server, error) {
+	alias := accessAlias(a)
 	ln, e := net.Listen("tcp", a.Address)
 	if e != nil {
 		return nil, core.Conflict
@@ -446,7 +447,7 @@ func (s *Server) serveAccess(a Access, pair tls.Certificate, prefixes []netip.Pr
 			allowed, _ = accessPrefixes(s.extra.CIDR, src.Addr())
 		}
 		s.accessMu.Unlock()
-		if err != nil || r.Host != a.Address {
+		if err != nil || r.Host != a.Address && (alias == "" || !strings.EqualFold(r.Host, alias)) {
 			http.Error(w, "Forbidden", 403)
 			return
 		}
@@ -458,6 +459,15 @@ func (s *Server) serveAccess(a Access, pair tls.Certificate, prefixes []netip.Pr
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			if r.Host != a.Address {
+				if r.Header.Get("Origin") == "https://"+r.Host {
+					r.Header.Set("Origin", "https://"+a.Address)
+				} else if r.Method != "GET" {
+					http.Error(w, "Forbidden", 403)
+					return
+				}
+				r.Host = a.Address
+			}
 			s.ServeHTTP(w, r)
 		} else {
 			s.assets.ServeHTTP(w, r)

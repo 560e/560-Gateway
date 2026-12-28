@@ -28,9 +28,9 @@ sudo bash install.sh
 sudo cat /var/lib/560-gateway/web/setup.token
 ```
 
-3. 管理电脑执行 ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP，访问 http://127.0.0.1:56080 。令牌 15 分钟内一次有效。未初始化且令牌过期时在本机 sudo systemctl restart 560-gateway 后重新读取。创建 2–32 位用户名和至少 8 字符的唯一密码。
+3. 管理电脑执行 ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP，访问 http://127.0.0.1:56080 。令牌 15 分钟内一次有效。未初始化且令牌过期时在本机 sudo systemctl restart 560-gateway 后重新读取。首次使用 admin / admin 打开向导，输入令牌并设置 2–32 位用户名和至少 8 字符的唯一密码。已初始化设备请使用原账号。
 4. 代理内核默认安装，手动补装可执行 sudo bash mihomo.sh 或 sudo bash mihomo.sh /绝对路径/已下载的.gz。脚本按 mihomo.lock 校验官方压缩包，安装到项目专属路径，不覆盖 PATH 里的旧内核。联网获取需要 curl。控制器 127.0.0.1:9090 和代理端口须空闲。
-5. 新装的 Tailscale 默认启动并允许平台管理，加入组网仍需授权。已有服务默认只读。专机同意接管时用 sudo touch /etc/560-gateway/manage-mesh。自建控制面还需把 HTTPS 根地址（无尾斜杠）单独写入 root 管理的 /etc/560-gateway/control-url。切换前需准备本地控制台并单独注销旧身份。
+5. 新装的 Tailscale 默认启动并允许平台管理，加入组网仍需授权。已有服务默认只读。专机同意接管时用 sudo touch /etc/560-gateway/manage-mesh。首次使用自建控制面，在网页核对 HTTPS 根地址并点击「授权并连接」。如系统管理员已设置 /etc/560-gateway/control-url，该地址仍优先锁定。切换前需准备本地控制台并单独注销旧身份。
 
 初始化后，从回环管理页的系统设置中配置附加 HTTPS 入口。指定本机私网或组网 IP、1024 以上端口、可信来源 CIDR（最多 16 个，以英文逗号分隔）、含对应 IP SAN 的证书链及私钥。新入口独立运行，若地址或证书失效仍可从回环入口关闭并重新配置。请在主机防火墙限制可信来源，禁止公网映射。
 

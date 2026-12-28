@@ -46,10 +46,12 @@ function Credential({
   name,
   placeholder,
   autoComplete,
+  initial = "",
 }: {
   name: keyof typeof credentials;
   placeholder: string;
   autoComplete: string;
+  initial?: string;
 }) {
   const { Icon, label } = credentials[name];
   const [visible, setVisible] = useState(false);
@@ -63,6 +65,7 @@ function Credential({
       <input
         id={id}
         name={name}
+        defaultValue={initial}
         type={name === "Username" || visible ? "text" : "password"}
         placeholder={placeholder}
         autoComplete={autoComplete}
@@ -89,19 +92,21 @@ export function Entrance({
   children,
 }: {
   initialized: boolean;
-  authenticate: (data: Record<string, FormDataEntryValue>) => Promise<void>;
+  authenticate: (data: Record<string, FormDataEntryValue>, setup:boolean) => Promise<boolean>;
   children: ReactNode;
 }) {
   const { site } = useSite();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [change, setChange] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setError("");
     setBusy(true);
     try {
-      await authenticate(Object.fromEntries(new FormData(event.currentTarget)));
+      const data = Object.fromEntries(new FormData(event.currentTarget));
+      if (await authenticate(data,change)) setChange(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "请求失败，请重试");
     } finally {
@@ -131,34 +136,35 @@ export function Entrance({
         </small>
       </section>
       <main>
-        <form onSubmit={submit} aria-busy={busy}>
+        <form key={String(change)} onSubmit={submit} aria-busy={busy}>
           <h1>
             <ShieldCheck aria-hidden="true" />
-            {initialized ? "登录控制台" : "创建管理员"}
+            {change ? "设置新的管理员密码" : "登录控制台"}
           </h1>
           <p>
-            {initialized ? site.loginHint : "首次配置仅限本机或 SSH 隧道访问"}
+            {initialized ? site.loginHint : change ? "验证设备后才能进入控制台，可同时修改用户名" : "首次登录使用 admin / admin，登录后须设置新密码"}
           </p>
-          {!initialized && (
+          {change && (
             <>
               <Credential
                 name="Token"
                 placeholder="输入一次性令牌"
                 autoComplete="off"
               />
-              <small>在网关终端读取，15 分钟内有效</small>
-              <code>sudo cat /var/lib/560-gateway/web/setup.token</code>
+              <small>在玩客云 SSH 终端执行以下命令查看令牌，有效期 15 分钟</small>
+              <code>sudo 560 14</code>
             </>
           )}
           <Credential
             name="Username"
+            initial={initialized ? "" : "admin"}
             placeholder="请输入用户名"
             autoComplete="username"
           />
           <Credential
             name="Password"
-            placeholder={initialized ? "请输入密码" : "至少 8 个字符"}
-            autoComplete={initialized ? "current-password" : "new-password"}
+            placeholder={change ? "新密码至少 8 个字符" : "请输入密码"}
+            autoComplete={change ? "new-password" : "current-password"}
           />
           {error && (
             <p className="error" role="alert">
@@ -166,7 +172,7 @@ export function Entrance({
             </p>
           )}
           <Button type="submit" disabled={busy}>
-            {busy ? "验证中…" : initialized ? "登录" : "创建并进入控制台"}
+            {busy ? "验证中…" : change ? "保存并进入控制台" : "登录"}
             {busy ? <LoaderCircle size={19} /> : <ArrowRight size={19} />}
           </Button>
         </form>

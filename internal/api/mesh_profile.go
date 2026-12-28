@@ -9,10 +9,10 @@ import (
 	"errors"
 	"gateway560/internal/core"
 	"net/netip"
-	"net/url"
+
 	"os"
 	"regexp"
-	"strconv"
+
 	"strings"
 )
 
@@ -40,31 +40,7 @@ var (
 	meshConflict = errors.New("组网配置已修改，请刷新后重新编辑")
 )
 
-func validControl(raw string) bool {
-	if raw == "" {
-		return true
-	} // built-in Tailscale control
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || raw != "https://"+u.Host || u.User != nil || u.Hostname() == "" || len(u.Hostname()) > 253 || strings.HasSuffix(u.Host, ":") {
-		return false
-	}
-	if port := u.Port(); port != "" {
-		n, err := strconv.ParseUint(port, 10, 16)
-		if err != nil || n == 0 {
-			return false
-		}
-	}
-	if strings.HasPrefix(u.Host, "[") {
-		ip, err := netip.ParseAddr(u.Hostname())
-		return err == nil && ip.Is6() && ip.Zone() == ""
-	}
-	for _, label := range strings.Split(u.Hostname(), ".") {
-		if !meshLabel.MatchString(label) {
-			return false
-		}
-	}
-	return true
-}
+func validControl(raw string) bool { return core.ValidControl(raw) }
 
 func (p *MeshProfile) validate() error {
 	p.Server = strings.TrimSuffix(strings.TrimSpace(p.Server), "/")

@@ -341,7 +341,7 @@
       "description": "错误"
      }
     },
-    "description": "沿用密钥需传 UseSavedKey=true 和 Profile.Revision，Server 必须与保存的控制面一致。"
+    "description": "首次连接自建控制面或更换地址时，管理员确认后传入与 Server 完全相同的 AuthorizeServer。沿用密钥需传 UseSavedKey=true 和 Profile.Revision，Server 必须与保存的控制面一致。"
    }
   },
   "/mesh/disconnect": {
@@ -1691,6 +1691,10 @@
         },
         "Server": {
          "type": "string"
+        },
+        "AuthorizeServer": {
+         "type": "string",
+         "writeOnly": true
         },
         "Hostname": {
          "type": "string"

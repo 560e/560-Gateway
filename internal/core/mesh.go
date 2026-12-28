@@ -42,6 +42,8 @@ type MeshStatus struct {
 	RouteStates           map[string]string
 	Settings              *Settings
 	Managed               bool
+	AuthorizedServer      string
+	ControlPinned         bool
 }
 type MeshAdapter interface {
 	Status() (MeshStatus, error)
@@ -90,6 +92,7 @@ func (ts Tailscale) Status() (MeshStatus, error) {
 	st.Approval = "未知，请到控制面核对审批与 ACL"
 	st.Managed = exists("/etc/560-gateway/manage-mesh")
 	if st.Managed {
+		st.AuthorizedServer, st.ControlPinned, _ = authorizedControl()
 		if prev, err := prefs(); err == nil {
 			st.Settings = &prev
 			st.RouteStates = approval(prev, st.Self)
@@ -198,6 +201,50 @@ func (ts Tailscale) Set(s Settings) error {
 
 var hostPattern = regexp.MustCompile("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$")
 
+func ValidControl(raw string) bool {
+	if raw == "" {
+		return true
+	} // built-in Tailscale control
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || raw != "https://"+u.Host || u.User != nil || u.Hostname() == "" || len(u.Hostname()) > 253 || strings.HasSuffix(u.Host, ":") {
+		return false
+	}
+	if port := u.Port(); port != "" {
+		n, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || n == 0 {
+			return false
+		}
+	}
+	if strings.HasPrefix(u.Host, "[") {
+		ip, err := netip.ParseAddr(u.Hostname())
+		return err == nil && ip.Is6() && ip.Zone() == ""
+	}
+	for _, label := range strings.Split(u.Hostname(), ".") {
+		if !hostPattern.MatchString(label) {
+			return false
+		}
+	}
+	return true
+}
+
+const webControl = State + "/control-url"
+
+// An administrator's explicit system pin takes precedence over web approval.
+func authorizedControl() (string, bool, error) {
+	for _, path := range []string{"/etc/560-gateway/control-url", webControl} {
+		b, err := os.ReadFile(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		server := strings.TrimSpace(string(b))
+		if err != nil || server == "" || !ValidControl(server) {
+			return "", false, errors.New("本机控制面授权记录无效")
+		}
+		return server, path != webControl, nil
+	}
+	return "", false, nil
+}
+
 func meshAction(q Request) (any, error) {
 	ts := Tailscale{}
 	if q.Op == "mesh/status" || q.Op == "mesh/peers" {
@@ -257,18 +304,22 @@ func meshAction(q Request) (any, error) {
 			}
 			args = append(args, "--advertise-tags="+strings.Join(q.Settings.Tags, ","))
 		}
+		if !ValidControl(q.Server) || q.AuthorizeServer != "" && q.AuthorizeServer != q.Server {
+			return nil, Invalid
+		}
+		previous, pinned, err := authorizedControl()
+		if err != nil {
+			return nil, err
+		}
+		if pinned && previous != q.Server {
+			return nil, errors.New("设备已由系统管理员锁定其他控制面，请核对接入命令")
+		}
+		approve := q.Server != "" && previous != q.Server
+		if approve && q.AuthorizeServer != q.Server {
+			return nil, errors.New("请在网页核对并授权此控制面后重新连接")
+		}
 		if q.Server != "" {
-			u, e := url.Parse(q.Server)
-			if e != nil || u.Scheme != "https" || u.User != nil || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-				return nil, Invalid
-			}
-			allow, e := os.ReadFile("/etc/560-gateway/control-url")
-			if e != nil || strings.TrimSpace(string(allow)) != q.Server {
-				return nil, errors.New("请先在本机授权该控制面地址")
-			}
 			args = append(args, "--login-server="+q.Server)
-		} else if exists("/etc/560-gateway/control-url") {
-			return nil, Conflict
 		}
 		if q.Hostname != "" {
 			if !hostPattern.MatchString(q.Hostname) {
@@ -298,11 +349,16 @@ func meshAction(q Request) (any, error) {
 		b, e := Run(16, "tailscale", args...)
 		var login struct{ AuthURL string }
 		json.NewDecoder(strings.NewReader(string(b))).Decode(&login)
-		if u, err := url.Parse(login.AuthURL); err == nil && u.Scheme == "https" && u.Host != "" {
-			return login, nil
-		}
-		if e != nil {
+		u, parseErr := url.Parse(login.AuthURL)
+		interactive := parseErr == nil && u.Scheme == "https" && u.Host != "" && u.User == nil
+		if e != nil && !interactive {
 			return nil, e
+		}
+		if approve && Atomic(webControl, []byte(q.Server+"\n")) != nil {
+			return nil, errors.New("连接请求已发送，但授权保存失败，请检查网关存储空间")
+		}
+		if interactive {
+			return login, nil
 		}
 		return ts.Status()
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -25,6 +26,24 @@ func main() {
 	}
 	op := os.Args[1]
 	switch op {
+	case "terminal-admin":
+		if len(os.Args) != 3 {
+			log.Fatal("需要操作类型")
+		}
+		value := ""
+		if os.Args[2] != "show" {
+			sc := bufio.NewScanner(os.Stdin)
+			if !sc.Scan() {
+				log.Fatal("未读取到输入")
+			}
+			value = sc.Text()
+		}
+		msg, err := api.TerminalAdmin(os.Args[2], value)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(msg)
+		return
 	case "serve":
 		f := flag.NewFlagSet("serve", flag.ExitOnError)
 		addr := f.String("listen", "127.0.0.1:56080", "address")

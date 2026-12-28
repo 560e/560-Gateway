@@ -143,6 +143,8 @@ async function main() {
       await p.fill("[name=Password]", pass);
       await p.locator('form button[type="submit"]').click();
     };
+    await p.fill('[name=Password]', 'admin');
+    await p.locator('form button[type="submit"]').click();
     await p.fill(
       "[name=Token]",
       fs.readFileSync(process.env.GW560_TOKEN_FILE, "utf8").trim(),
@@ -713,7 +715,10 @@ async function main() {
         await openImport();
         await source.fill(escaped);
         await load.click();
-        await button("导入其余设置").click();
+        await button("授权并连接").waitFor();
+        if ((await p.locator(".mesh-import").innerText()).includes(sample))
+          throw Error("Mesh confirmation exposed key");
+        await button("仅填入").click();
         await dismiss();
         const preview = async (name) => {
           const res = p.waitForResponse(planURL);

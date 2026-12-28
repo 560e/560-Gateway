@@ -101,29 +101,37 @@ export function enrollment(source: string) {
     if (flags.has(key)) policy[field] = get(key) === "true";
   // Some copied commands escape the scheme colon. Keep all other input literal.
   const url = get("login-server").replace(/^https\\:\/\//i, "https://");
-  if (!/^https:\/\/(?:\[[\da-f:.]+\]|[\da-z.-]+)(?::\d{1,5})?\/?$/i.test(url))
+  if (
+    url &&
+    !/^https:\/\/(?:\[[\da-f:.]+\]|[\da-z.-]+)(?::\d{1,5})?\/?$/i.test(url)
+  )
     throw Error("控制面必须是 HTTPS 根地址");
   let server = "";
-  try {
-    const u = new URL(url);
-    if (
-      u.port === "0" ||
-      !u.hostname ||
-      (!u.hostname.startsWith("[") &&
-        u.hostname
-          .split(".")
-          .some(
-            (label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label),
-          ))
-    )
-      throw Error();
-    server = u.origin;
-  } catch {
-    throw Error("控制面地址或端口无效");
-  }
+  if (url)
+    try {
+      const u = new URL(url);
+      if (
+        u.port === "0" ||
+        !u.hostname ||
+        (!u.hostname.startsWith("[") &&
+          u.hostname
+            .split(".")
+            .some(
+              (label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label),
+            ))
+      )
+        throw Error();
+      server = u.origin;
+    } catch {
+      throw Error("控制面地址或端口无效");
+    }
   const key = get("auth-key");
   if (
-    !/^(?:[a-fA-F0-9]+|hskey-auth-[a-zA-Z0-9_-]+)$/.test(key) ||
+    !(
+      server
+        ? /^(?:[a-fA-F0-9]+|hskey-auth-[a-zA-Z0-9_-]+)$/
+        : /^tskey-auth-[a-zA-Z0-9_-]+$/
+    ).test(key) ||
     key.length > 512 ||
     key === "hskey-auth-REPLACE_AFTER_SAVE"
   )

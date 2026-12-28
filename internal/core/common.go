@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.25"
+const Version = "1.0.0-alpha.26"
 const Socket = "/run/560-gateway/control.sock"
 const State = "/var/lib/560-gateway/agent"
 const Web = "/var/lib/560-gateway/web"
@@ -97,6 +97,7 @@ type Request struct {
 	Expected                          int `json:"expected_revision"`
 	Settings                          Settings
 	Key, Server, Hostname, Peer, Node string
+	AuthorizeServer                   string
 	Force                             bool
 }
 type Device struct {

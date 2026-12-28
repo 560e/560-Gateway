@@ -27,7 +27,14 @@ stub(){
 stub dpkg 'echo "$TEST_ARCH"'
 stub uname 'if [[ "$1" = -m ]];then echo armv7l;else echo Linux;fi'
 stub dpkg-query 'if [[ -z "$TEST_VERSION" ]];then exit 1;elif [[ "$*" == *Status* ]];then echo "install ok installed";else echo "$TEST_VERSION";fi'
-stub apt-get 'echo "$*" >>/run/apt.log'
+stub apt-get 'echo "$*" >>/run/apt.log
+if [[ $1 == --download-only ]];then
+  [[ $(stat -c %a .) == 711 && $(stat -c %a "$5") == 644 ]] || exit 99
+  if [[ $STALE == yes ]];then echo "404 Not Found: dnsmasq-base" >&2;exit 100;fi
+elif [[ $1 == update ]];then
+  [[ $UPDATE_FAIL != yes ]] || exit 100
+elif [[ $DPKG_FAIL == yes ]];then exit 100
+fi'
 stub systemctl 'exit 0'
 stub tailscale 'echo "$*" >>/run/ts.log'
 stub tailscaled 'exit 0'
@@ -41,17 +48,44 @@ for a in amd64 arm64 armhf;do
  test ! -s /run/apt.log
  test ! -s /run/mihomo.log && test ! -s /run/ts.log
  bash "$run"
+ if grep -qx update /run/apt.log;then exit 1;fi
  grep -qx -- -v /run/mihomo.log
  grep -qx version /run/ts.log
- grep -Fq -- "-y install ./560-gateway_1.0.0~alpha25_$a.deb " /run/apt.log
+ grep -Fq -- "-y install ./560-gateway_1.0.0~alpha26_$a.deb " /run/apt.log
 done
 : >/run/apt.log
+STALE=yes bash "$run"
+test "$(grep -cx update /run/apt.log)" = 1
+test "$(grep -c '^--no-remove -y install' /run/apt.log)" = 1
+: >/run/apt.log
+if STALE=yes UPDATE_FAIL=yes bash "$run";then exit 1;fi
+if grep -q '^--no-remove -y install' /run/apt.log;then exit 1;fi
+: >/run/apt.log
+if DPKG_FAIL=yes bash "$run";then exit 1;fi
+test "$(wc -l </run/apt.log)" = 2
+: >/run/apt.log
 : >/run/mihomo.log
-TEST_VERSION=1.0.0~alpha25 bash "$run" --skip-components
+TEST_VERSION=1.0.0~alpha26 bash "$run" --skip-components
 test ! -s /run/mihomo.log
-TEST_VERSION=1.0.0~alpha25 bash "$run"
+TEST_VERSION=1.0.0~alpha26 bash "$run"
 grep -qx -- -v /run/mihomo.log
 if TEST_VERSION=1.0.0~alpha15 bash "$run";then exit 1;fi
+export TEST_VERSION=1.0.0~alpha26
+mkdir -p /etc/560-gateway
+for mode in proxy-only tailscale-only;do
+  echo "$mode" >/etc/560-gateway/component-mode
+  : >/run/mihomo.log
+  : >/run/ts.log
+  bash "$run"
+  grep -qx version /run/ts.log
+  grep -qx -- -v /run/mihomo.log
+done
+: >/run/ts.log
+printf '#!/bin/bash\nexit 1\n' >/usr/lib/560-gateway/mihomo
+if bash "$run";then exit 1;fi
+grep -qx version /run/ts.log
+if bash "$run" --lan-name=bad.name;then exit 1;fi
+unset TEST_VERSION
 TEST_VERSION=1.0.0~alpha15 bash "$run" --upgrade --check
 test ! -s /run/apt.log
 if TEST_ARCH=i386 bash "$run";then exit 1;fi

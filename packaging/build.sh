@@ -25,6 +25,9 @@ for a in amd64 arm64 armhf;do
  install -m 644 packaging/systemd/*.service "$d/usr/lib/systemd/system/"
  install -m 755 packaging/deb/* "$d/DEBIAN/"
  install -m 755 packaging/scripts/uninstall.sh packaging/update.sh "$lib/"
+ install -m 755 packaging/menu.sh "$d/usr/bin/560"
+ install -m 755 packaging/scripts/{components,mihomo}.sh "$lib/"
+ install -m 644 components.lock.json dist/mihomo.lock "$lib/"
  install -m 644 components.lock.json dist/mihomo.lock LICENSE README.md docs/*.md dist/sbom.cdx.json "$doc/"
  cp dist/notices.txt "$doc/copyright"
  while read -r mod ver;do
@@ -36,7 +39,7 @@ for a in amd64 arm64 armhf;do
  done < <(awk '$2 ~ /^v[0-9]/ {print $1,$2}' go.mod)
  cat > "$d/DEBIAN/control" <<EOF
 Package: 560-gateway
-Version: 1.0.0~alpha25
+Version: 1.0.0~alpha26
 Architecture: $a
 Section: net
 Priority: optional
@@ -46,7 +49,7 @@ Recommends: nftables, dnsmasq-base
 Description: 五六零人工智能网络平台 management console (alpha)
  Local administration for optional Tailscale and Mihomo services.
 EOF
- base=560-gateway_1.0.0~alpha25_$a
+ base=560-gateway_1.0.0~alpha26_$a
  dpkg-deb --root-owner-group -Zgzip -z5 --build "$d" "dist/$base.deb"
  dpkg-deb -f "dist/$base.deb" Architecture
  if [ -n "${GW560_SIGNING_KEY:-}" ]; then
@@ -55,16 +58,16 @@ EOF
   echo "请先归档旧签名";exit 1
  fi
 done
-(cd dist;sha256sum *_1.0.0~alpha25_*.deb *.sh components.lock.json mihomo.lock sbom.cdx.json >SHA256SUMS)
+(cd dist;sha256sum *_1.0.0~alpha26_*.deb *.sh components.lock.json mihomo.lock sbom.cdx.json >SHA256SUMS)
 mkdir -p dist/releases
 for edition in x86-64 armbian; do
- folder="560-gateway-1.0.0-alpha.25-$edition"
+ folder="560-gateway-1.0.0-alpha.26-$edition"
  dir="$tmp/$folder"
  mkdir "$dir"
  archs=(amd64)
  if [ "$edition" = armbian ];then archs=(armhf arm64);fi
  for arch in "${archs[@]}";do
-   base="560-gateway_1.0.0~alpha25_$arch.deb"
+   base="560-gateway_1.0.0~alpha26_$arch.deb"
    cp "dist/$base" "$dir/"
    if [ -f "dist/$base.sig" ];then cp "dist/$base.sig" "$dir/";fi
  done

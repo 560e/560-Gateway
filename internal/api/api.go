@@ -139,6 +139,10 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, op string,
 		return nil, 400
 	}
 	role := "admin"
+	if op == "auth/login" && i.Username == "admin" && i.Password == "admin" && !s.ready() {
+		// Never create a session for public factory credentials.
+		return M{"mustChange": true}, 200
+	}
 	if op != "auth/login" {
 		if !validAccountPassword(i.Password) {
 			return nil, 400
@@ -819,6 +823,9 @@ func Listen(addr string, dir string, assets http.Handler, cert, key string) erro
 		return errors.New("请先通过回环地址初始化")
 	}
 	s.assets = assets
+	if ip.IsLoopback() && dir == core.Web && read("/etc/560-gateway/lan-name") != "" {
+		go s.watchLAN()
+	}
 	if s.ready() && s.restoreAccess() != nil {
 		println("附加 HTTPS 入口暂不可用，将自动重试，请检查网卡地址、系统时间和证书")
 		go func() {

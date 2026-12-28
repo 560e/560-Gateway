@@ -5,12 +5,19 @@ import { Button as B } from "./button";
 import { Dialog } from "./dialog";
 import { enrollment, type MeshDraft } from "./enrollment";
 
-type Parsed = ReturnType<typeof enrollment>;
+export type Parsed = ReturnType<typeof enrollment>;
+type Approval = {
+  connect?: (result: Parsed) => void;
+  authorized?: string;
+  pinned?: boolean;
+  running?: boolean;
+};
 export function MeshImport({
   target,
   onPolicy,
   disabled,
-}: {
+  ...approval
+}: Approval & {
   target: RefObject<HTMLFormElement | null>;
   onPolicy: (
     value: MeshDraft | null,
@@ -74,7 +81,9 @@ export function MeshImport({
           <span className="import-result">{note}</span>
         </OperationDialog>
       )}
-      {opened && <ImportCommand close={() => open(false)} apply={apply} />}
+      {opened && (
+        <ImportCommand close={() => open(false)} apply={apply} {...approval} />
+      )}
     </>
   );
 }
@@ -82,7 +91,11 @@ export function MeshImport({
 function ImportCommand({
   close,
   apply,
-}: {
+  connect,
+  authorized,
+  pinned,
+  running,
+}: Approval & {
   close: () => void;
   apply: (result: Parsed) => void;
 }) {
@@ -111,7 +124,7 @@ function ImportCommand({
     try {
       const result = enrollment(source);
       el.value = "";
-      if (result.skipped.length) show(result);
+      if (result.skipped.length || (result.connection && connect)) show(result);
       else apply(result);
     } catch (e) {
       fail(e instanceof Error ? e.message : "无法解析，请核对命令");
@@ -119,18 +132,67 @@ function ImportCommand({
       el.select();
     }
   }
+  const target = review?.connection;
+  const blocked = pinned && target?.Server !== authorized;
+  const needsApproval = target?.Server && target.Server !== authorized;
   return (
     <Dialog title="560-Mesh 一键导入" kind="mesh-import" close={close}>
       {review ? (
         <>
-          <p>以下选项由客户端管理，将跳过这些设置。</p>
-          <div className="hint">{review.skipped.join("、")}</div>
-          <p>导入后点击保存并连接，路由在「子网与出口」保存</p>
+          {target && connect && (
+            <>
+              <p>请核对接收预授权密钥的控制面</p>
+              <strong style={{ overflowWrap: "anywhere" }}>
+                {target.Server || "官方 Tailscale"}
+              </strong>
+              {target.Hostname && <p>设备名称　{target.Hostname}</p>}
+              {target.Tags && <p>节点标签　{target.Tags}</p>}
+              {blocked ? (
+                <p className="error" role="alert">
+                  设备已锁定其他控制面，请核对接入命令。
+                </p>
+              ) : (
+                <p>
+                  确认后保存接入信息并连接。
+                  {needsApproval && "以后连接此地址无需重复授权。"}
+                </p>
+              )}
+              {(running || target.Force) && (
+                <p>
+                  此次操作可能中断现有组网连接。
+                  {target.Force && "将强制重新认证。"}
+                </p>
+              )}
+            </>
+          )}
+          {review.skipped.length > 0 && (
+            <div className="hint">将跳过{review.skipped.join("、")}</div>
+          )}
+          {Object.keys(review.policy).length > 0 && (
+            <p>路由和 DNS 选项仅填入草稿，请在「子网与出口」单独保存。</p>
+          )}
           <div className="dialog-actions">
             <B variant="outline" onClick={close}>
               取消
             </B>
-            <B onClick={() => apply(review)}>导入其余设置</B>
+            {connect && target ? (
+              <>
+                <B variant="outline" onClick={() => apply(review)}>
+                  仅填入
+                </B>
+                <B
+                  disabled={blocked}
+                  onClick={() => {
+                    close();
+                    connect(review);
+                  }}
+                >
+                  {needsApproval ? "授权并连接" : "保存并连接"}
+                </B>
+              </>
+            ) : (
+              <B onClick={() => apply(review)}>导入其余设置</B>
+            )}
           </div>
         </>
       ) : (
@@ -141,7 +203,7 @@ function ImportCommand({
             void parse();
           }}
         >
-          <p>从 560-Mesh「设备接入」复制命令</p>
+          <p>粘贴 560-Mesh 或 Tailscale 接入命令</p>
           <label>
             设备接入命令
             <input
@@ -162,7 +224,7 @@ function ImportCommand({
           )}
           <div className="hint">
             <ShieldCheck size={18} />
-            本地解析，不自动连接或发布路由
+            在浏览器中解析，确认前不会发送密钥
           </div>
           <div className="dialog-actions">
             <button

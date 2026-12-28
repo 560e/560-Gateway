@@ -39,6 +39,10 @@ func newAccess(a Access, ip string) (Access, error) {
 	if cert.CheckSignature(cert.SignatureAlgorithm, cert.RawTBSCertificate, cert.Signature) != nil {
 		return a, errors.New("请先配置包含新 IP 的 HTTPS 证书")
 	}
+	return issueAccess(a, ip, cert.DNSNames, cert.NotAfter)
+}
+
+func issueAccess(a Access, ip string, names []string, expires time.Time) (Access, error) {
 	key, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if e != nil {
 		return a, e
@@ -47,7 +51,7 @@ func newAccess(a Access, ip string) (Access, error) {
 	if e != nil {
 		return a, e
 	}
-	t := &x509.Certificate{SerialNumber: serial, IPAddresses: []net.IP{net.ParseIP(ip)}, NotBefore: time.Now().Add(-time.Minute), NotAfter: cert.NotAfter, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	t := &x509.Certificate{SerialNumber: serial, DNSNames: names, IPAddresses: []net.IP{net.ParseIP(ip)}, NotBefore: time.Now().Add(-time.Minute), NotAfter: expires, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, e := x509.CreateCertificate(rand.Reader, t, t, &key.PublicKey, key)
 	if e != nil {
 		return a, e
