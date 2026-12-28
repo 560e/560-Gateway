@@ -10,6 +10,7 @@
   </p>
   <p>
     <a href="#快速开始">快速开始</a> ·
+    <a href="#控制台截图">控制台截图</a> ·
     <a href="#使用场景">使用场景</a> ·
     <a href="#硬件与系统">硬件与系统</a> ·
     <a href="https://github.com/560e/560-Gateway/releases">下载发行包</a> ·
@@ -17,12 +18,14 @@
   </p>
 </div>
 
+**[v1.0.0-alpha.28 已发布](https://github.com/560e/560-Gateway/releases/tag/v1.0.0-alpha.28)** · 海岸主题控制台现已包含在玩客云、ARM64 和 x86-64 安装包中。已安装 Alpha.27 的设备执行 `sudo 560 update`，服务恢复后刷新控制台即可看到新界面。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
   <img src="docs/overview.png" alt="五六零网关运行概览，展示资源占用、接口流量、服务状态与网络接口。截图使用演示数据。" width="100%">
 </picture>
 
-五六零网关适合单网口小主机和 ARM 开发板。你可以先让一台设备经过网关，验证哪些网站走代理、哪些保持直连，再把策略应用到整个局域网。出门后，也可以通过 Mesh 使用家里的网络出口。
+五六零网关适合单网口小主机和 ARM 开发板。只需异地访问时，配置 Tailscale 即可。只需上网分流时，导入代理节点并选择要接管的设备。两项功能也可以同时使用。
 
 > [!IMPORTANT]
 > 当前为 **Alpha 测试版**。请在能通过本地控制台恢复的专用设备上试用。安装完成后，网关不会自动接管流量、更改 DNS 或加入 Mesh。
@@ -95,6 +98,52 @@ ssh -N -L 56080:127.0.0.1:56080 user@GATEWAY_IP
 接管能力取决于网络路径和终端。IPv4 流量仍需经过本机。终端可能继续使用主路由的 DNS，也可能使用独立加密 DNS。请对照[智能 DNS 与异常处理](docs/OPERATIONS.md#智能-dns-与异常处理)验证实际分流。
 
 使用单网口旁路时，请保留主路由的 WAN 默认路由，避免形成转发环路。详见[旁路网关配置](docs/OPERATIONS.md#单网口旁路网关与站点分流)。
+
+## 控制台截图
+
+以下截图和页首运行概览均来自 Alpha.28 发布构建，使用演示数据。图片跟随系统外观显示，也可点击链接对比两种主题。
+
+<details>
+<summary>登录控制台</summary>
+
+使用网关本地账号登录，首次使用时按向导完成初始化。 [浅色](docs/login.png) · [深色](docs/login-dark.png)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/login-dark.png">
+  <img src="docs/login.png" alt="五六零网关 Alpha.28 · 登录控制台" width="100%">
+</picture>
+
+</details>
+
+<details>
+<summary>异地组网</summary>
+
+查看组网连接、已通告的子网和远端路由，按需启用出口联动。 [浅色](docs/mesh.png) · [深色](docs/mesh-dark.png)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/mesh-dark.png">
+  <img src="docs/mesh.png" alt="五六零网关 Alpha.28 · 异地组网" width="100%">
+</picture>
+
+</details>
+
+<details>
+<summary>代理总览</summary>
+
+查看代理运行状态、站点分流规则和各设备的流量。 [浅色](docs/proxy.png) · [深色](docs/proxy-dark.png)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/proxy-dark.png">
+  <img src="docs/proxy.png" alt="五六零网关 Alpha.28 · 代理总览" width="100%">
+</picture>
+
+</details>
+
+## 1.0.0-alpha.28 更新
+
+- 登录页和控制台采用海岸主题，更新了运行指标卡片、页面背景和深浅色外观。
+- 手机端重新排列设备表格、卡片和操作区，便于查看和编辑。
+- 每次打包都检查三个架构的网关程序是否包含当前构建的脚本、样式和图片。
 
 ## 1.0.0-alpha.27 更新
 
