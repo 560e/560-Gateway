@@ -41,7 +41,7 @@ jobs:
                               (root/entry.name.split('/')[-1]).write_bytes(ar.extractfile(entry).read())
           PY
           chmod +x "$RUNNER_TEMP"/upstream/{mihomo,tailscale,tailscaled}
-          for t in lab traffic recovery upgrade oneclick standalone; do
+          for t in lab traffic recovery upgrade oneclick standalone online; do
             sudo env PATH="$RUNNER_TEMP/upstream:$PATH" GOCACHE="$(go env GOCACHE)" GOPATH="$(go env GOPATH)" CGO_ENABLED=0 bash tests/integration/$t.sh
           done
       - run: |

@@ -11,6 +11,14 @@ install_deps() {
   fi
   apt-get --no-remove -y install "$@"
 }
+cache_package() {
+  local cache
+  cache=/var/cache/560-gateway
+  install -d -m 0755 "$cache"
+  install -m 0600 "$deb" "$cache/$deb"
+  if [[ -f "$deb.sig" ]];then install -m 0600 "$deb.sig" "$cache/$deb.sig";fi
+  sha256sum "$deb" > "$cache/$deb.sha256"
+}
 upgrade=0
 check=0
 components=1
@@ -57,6 +65,9 @@ tar -xzf bundle.tar.gz --strip-components=1 --no-same-owner
 sha256sum -c --quiet SHA256SUMS || fail "文件校验失败"
 deb="560-gateway_@DEB_VERSION@_$arch.deb"
 bash install.sh --verify >/dev/null || fail "软件包、架构、签名或剩余空间检查失败"
+if [[ -n ${GW560_TARGET_VERSION:-} ]];then
+  [[ "$GW560_TARGET_VERSION" == '@DEB_VERSION@' ]] || fail "发行标签与安装包版本不符"
+fi
 state=$(dpkg-query -W -f='${Status}' 560-gateway 2>/dev/null || true)
 if [[ "$state" == 'install ok installed' ]];then
   current=$(dpkg-query -W -f='${Version}' 560-gateway)
@@ -78,12 +89,17 @@ if [[ "$state" == 'install ok installed' ]];then
         dpkg-repack 560-gateway
       fi
       test -s "$old" || fail "旧版本备份失败"
+      # Complete cache writes before stopping any service.
+      cache_package
       GW560_DEFER_COMPONENTS=1 bash upgrade.sh "$old" "$(sha256sum "$old" | cut -d' ' -f1)"
+      # upgrade.sh verifies the installed version and management endpoint inside the rollback boundary.
+      if (( !components ));then exit 0;fi
     fi
   fi
 elif [[ -n "$state" && "$state" != 'deinstall ok config-files' ]];then
   fail "发现未完成的软件包操作，请先检查 dpkg --audit"
 else
+  [[ -z ${GW560_TARGET_VERSION:-} ]] || fail "已安装的网关状态发生变化"
   if awk '$2 ~ /:DB10$/ && $4=="0A"{found=1} END{exit !found}' /proc/net/tcp /proc/net/tcp6 2>/dev/null;then
     fail "管理端口 56080 已被占用"
   fi
@@ -108,12 +124,8 @@ for attempt in {1..12};do
   sleep 1
 done
 (( healthy )) || fail "管理入口未就绪，请检查 journalctl -u 560-gateway"
-if [[ "$state" != 'install ok installed' || "$current" != '@DEB_VERSION@' ]];then
-  cache=/var/cache/560-gateway
-  install -d -m 0755 "$cache"
-  install -m 0600 "$deb" "$cache/$deb"
-  if [[ -f "$deb.sig" ]];then install -m 0600 "$deb.sig" "$cache/$deb.sig";fi
-  sha256sum "$deb" > "$cache/$deb.sha256"
+if [[ "$state" != 'install ok installed' ]];then
+  cache_package
 fi
 if [[ -z "$state" && -s /var/lib/560-gateway/web/setup.token && ! -e /var/lib/560-gateway/web/access.json ]]; then
   if [[ -z "$lan_name" && "$arch" == armhf ]] && grep -iq onecloud /proc/device-tree/model /etc/armbian-release 2>/dev/null; then

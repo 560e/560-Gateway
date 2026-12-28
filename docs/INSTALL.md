@@ -2,6 +2,10 @@
 
 仅在可独立恢复的专用 Debian 12/13 或 Debian 系 Armbian 测试机使用。核对 dpkg --print-architecture 和 uname -m。amd64 用 x86-64 v1，armhf 用 ARMv7 GOARM=7。需要 systemd、adduser、iproute2、ca-certificates，网络功能需 nftables，独立 DNS 需 dnsmasq-base，下载内核需 curl。未验证 Ubuntu 安装。
 
+## 已安装设备在线升级
+
+Alpha.27 起，在 SSH 执行 `sudo 560 update` 或选择终端菜单 **10**。自动校验、备份和升级，保留已有账号、规则与组网设置，失败时尝试回滚。旧测试版先按[升级与恢复](ONLINE.md#升级与恢复)执行一次引导升级。
+
 ## 单文件一键安装
 
 从可信渠道获取 dist/releases/560-install.run，独立核对 SHA-256。它包含两套发行包，可直接复制到目标机，无需预装下载工具。网络依赖由 apt 获取，离线环境需准备本地软件源或预装依赖。同版本跳过主程序重装。升级旧版请运行 `sudo bash 560-install.run --upgrade`，安装器会优先使用已校验的缓存旧包，缺少旧包时可能需要联网安装 dpkg-repack。已启用签名校验且缺少原签名包时，请按下文使用 upgrade.sh。升级前请独立备份，保留本地恢复入口。

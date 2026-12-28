@@ -11,7 +11,12 @@ echo "$2  $old" | sha256sum -c -
 [ "$(dpkg-deb -f "$old" Package)" = 560-gateway ]
 [ "$(dpkg-query -W -f='${Version}' 560-gateway)" = "$(dpkg-deb -f "$old" Version)" ]
 [ "$(id -u)" = 0 ]
-case "$(dpkg-deb -f "$old" Version)" in 1.0.0~alpha1|1.0.0~alpha2|1.0.0~alpha3|1.0.0~alpha4|1.0.0~alpha5|1.0.0~alpha6|1.0.0~alpha7|1.0.0~alpha8|1.0.0~alpha9|1.0.0~alpha10|1.0.0~alpha11|1.0.0~alpha12|1.0.0~alpha13|1.0.0~alpha14|1.0.0~alpha15|1.0.0~alpha16|1.0.0~alpha17|1.0.0~alpha18|1.0.0~alpha19|1.0.0~alpha20|1.0.0~alpha21|1.0.0~alpha22|1.0.0~alpha23|1.0.0~alpha24|1.0.0~alpha25|1.0.0~alpha26~test1|1.0.0~alpha26~test2|1.0.0~alpha26~test3|1.0.0~alpha26) ;; *) echo '不支持此数据版本回退';exit 1;; esac
+previous=$(dpkg-deb -f "$old" Version)
+# Same configuration schema. Revisit this guard before changing the schema.
+[[ $previous =~ ^1\.0\.0(~alpha[1-9][0-9]*(~test[1-9][0-9]*)?)?$ ]] ||
+  { echo '不支持此数据版本回退'; exit 1; }
+target=$(bash install.sh --package-version)
+dpkg --compare-versions "$previous" le "$target" || { echo '禁止降级';exit 1; }
 [ "$(dpkg-deb -f "$old" Architecture)" = "$(dpkg --print-architecture)" ]
 command -v curl >/dev/null || { echo '需 curl 检查本机管理入口';exit 1; }
 bash install.sh --verify
@@ -20,10 +25,11 @@ if grep -Eq '"status": "(validated|applying|awaiting_confirm|rolling_back|rollba
  echo '请先完成或撤销当前事务';exit 1
 fi
 umask 077
-install -d -m 0755 /var/backups
+mkdir -p /var/backups
 where=$(mktemp -d /var/backups/gw560.XXXXXXXX)
 echo "本机敏感恢复副本 $where"
 cp -- "$old" "$where/previous.deb"
+if [[ -f "$old.sig" ]];then cp -- "$old.sig" "$where/previous.deb.sig";fi
 echo "$2  $where/previous.deb" | sha256sum -c -
 base=/var/lib/560-gateway
 dirs=(web agent)
@@ -53,7 +59,12 @@ systemctl stop 560-gateway-agent 560-gateway-recovery
 tar -C "$base" -czf "$where/state.tgz" "${dirs[@]}"
 tar -C / -czf "$where/settings.tgz" etc/560-gateway
 tar -tzf "$where/state.tgz" >/dev/null
-if GW560_UPGRADE=active bash install.sh --yes && check_services; then
+tar -tzf "$where/settings.tgz" >/dev/null
+installed_version() {
+ [[ $(dpkg-query -W -f='${Status}' 560-gateway) == 'install ok installed' &&
+    $(dpkg-query -W -f='${Version}' 560-gateway) == "$1" ]]
+}
+if GW560_UPGRADE=active bash install.sh --yes && installed_version "$target" && check_services; then
  trap - EXIT
  if [[ ${GW560_DEFER_COMPONENTS:-0} != 1 ]];then bash components.sh;fi
  echo '服务与本机管理入口已验证'
@@ -68,7 +79,10 @@ for item in "${dirs[@]}";do
  if [ -d "$base/$item" ];then mv -T "$base/$item" "$failed/$item";fi
 done
 tar -C "$base" -xzf "$where/state.tgz"
+if [[ -e /etc/560-gateway ]];then mv -T /etc/560-gateway "$failed/settings";fi
+tar -C / -xzf "$where/settings.tgz"
 dpkg -i "$where/previous.deb"
+installed_version "$previous" || { echo "回退版本核验失败，请检查 $where";exit 1; }
 restart_previous
 check_services || { echo "回退自检失败，需检查 $where";exit 1; }
 echo '已恢复旧版本及升级前数据'

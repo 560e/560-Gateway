@@ -58,6 +58,7 @@ if [[ -z $choice ]];then
   echo ' 5  修改管理员密码       6  修改管理员用户名'
   echo ' 7  补装代理组件         8  补装 Tailscale'
   echo ' 9  补装两个组件        14  查看地址与登录信息'
+  echo '10  在线升级网关（560 update）'
   echo ' 0  退出'
   echo '补装保留已有配置。组网与代理可独立使用。'
   read -rp '请输入编号 ' choice
@@ -73,6 +74,21 @@ case $choice in
   7|8|9)
     case $choice in 7) mode=proxy-only;; 8) mode=tailscale-only;; 9) mode=both;; esac
     bash /usr/lib/560-gateway/components.sh "$mode" ;;
+  10|update)
+    # A system service keeps the transaction alive if restarting the network drops SSH.
+    echo '检查 GitHub 最新版本，升级过程会短暂重启服务…'
+    log=$(mktemp /run/560-upgrade.XXXXXXXX)
+    echo "本次日志（仅 root 可读） $log"
+    systemd-run --quiet --wait --collect --unit=560-gateway-online \
+      -p "StandardOutput=append:$log" -p StandardError=inherit \
+      /bin/bash /usr/lib/560-gateway/gateway-online.sh --installed-only &
+    job=$!
+    tail --pid="$job" -n +1 -f "$log" &
+    viewer=$!
+    result=0
+    wait "$job" || result=$?
+    wait "$viewer" || true
+    exit "$result" ;;
   14) info ;;
   *) echo '无效选项，请执行 560 查看菜单';exit 1 ;;
 esac

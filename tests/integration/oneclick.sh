@@ -51,7 +51,7 @@ for a in amd64 arm64 armhf;do
  if grep -qx update /run/apt.log;then exit 1;fi
  grep -qx -- -v /run/mihomo.log
  grep -qx version /run/ts.log
- grep -Fq -- "-y install ./560-gateway_1.0.0~alpha26_$a.deb " /run/apt.log
+ grep -Fq -- "-y install ./560-gateway_1.0.0~alpha27_$a.deb " /run/apt.log
 done
 : >/run/apt.log
 STALE=yes bash "$run"
@@ -65,12 +65,12 @@ if DPKG_FAIL=yes bash "$run";then exit 1;fi
 test "$(wc -l </run/apt.log)" = 2
 : >/run/apt.log
 : >/run/mihomo.log
-TEST_VERSION=1.0.0~alpha26 bash "$run" --skip-components
+TEST_VERSION=1.0.0~alpha27 bash "$run" --skip-components
 test ! -s /run/mihomo.log
-TEST_VERSION=1.0.0~alpha26 bash "$run"
+TEST_VERSION=1.0.0~alpha27 bash "$run"
 grep -qx -- -v /run/mihomo.log
 if TEST_VERSION=1.0.0~alpha15 bash "$run";then exit 1;fi
-export TEST_VERSION=1.0.0~alpha26
+export TEST_VERSION=1.0.0~alpha27
 mkdir -p /etc/560-gateway
 for mode in proxy-only tailscale-only;do
   echo "$mode" >/etc/560-gateway/component-mode
